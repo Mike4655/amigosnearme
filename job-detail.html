@@ -105,6 +105,16 @@ function renderJob(j, contact) {
     } else {
       contactHtml = buildContactBlock(contact, en);
     }
+  } else if (j.apply_url) {
+    contactHtml = '<div class="apply-card">' +
+      '<div class="apply-title">' + (en?'Apply for this job':'Solicitar este empleo') + '</div>' +
+      '<div class="apply-sub">' + (en
+        ? 'Fill out a short form (1 minute).'
+        : 'Completa un formulario corto (1 minuto).') + '</div>' +
+      '<a href="' + j.apply_url + '" target="_blank" rel="noopener" class="btn-apply" style="display:inline-block;text-decoration:none;text-align:center">' +
+        (en ? 'Apply →' : 'Llenar formulario →') +
+      '</a>' +
+    '</div>';
   } else {
     contactHtml = '<div class="apply-card">' +
       '<div class="apply-title">' + (en?'Apply for this job':'Solicitar este empleo') + '</div>' +
@@ -254,7 +264,7 @@ async function loadJob() {
   // Fetch job WITHOUT contact fields (safe for all users)
   var { data, error } = await getSupabase()
     .from('jobs')
-    .select('id,title,title_es,category,city,pay_range,work_type,description,description_en,description_es,requirements,requirements_en,requirements_es,created_at,expires_at,posted_by_employer,employer_name,status')
+    .select('id,title,title_es,category,city,pay_range,work_type,description,description_en,description_es,requirements,requirements_en,requirements_es,created_at,expires_at,posted_by_employer,employer_name,status,apply_url')
     .eq('id', id).single();
   if (error || !data) { window.location.href = 'jobs.html'; return; }
   _job = data;

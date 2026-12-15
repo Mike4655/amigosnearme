@@ -1051,6 +1051,12 @@
         </div>
       </div>
 
+      <!-- Apply URL (optional) -->
+      <div style="margin-top:16px">
+        <label style="font-size:12px;font-weight:500;color:var(--c-muted);display:block;margin-bottom:4px">🔗 Apply URL <span style="font-weight:400;color:var(--c-hint)">(optional) — 지원 링크가 있으면 이메일 폼 대신 버튼으로 표시됩니다</span></label>
+        <input id="job-apply-url" type="url" placeholder="https://forms.gle/..." style="width:100%;padding:9px 12px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font-body);background:var(--c-surface);color:var(--c-text);outline:none;box-sizing:border-box">
+      </div>
+
       <!-- Bilingual panels: EN | Convert | ES -->
       <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:0;margin-top:16px;border:1px solid var(--c-border);border-radius:var(--radius-md);overflow:hidden">
 
@@ -3619,7 +3625,9 @@ async function saveJob() {
   if (!title || !category || !city) { alert('Title, category, and city are required.'); return; }
   var expiresVal = document.getElementById('job-expires').value;
   var expires_at = expiresVal ? new Date(expiresVal + 'T12:00:00').toISOString() : null;
-  var payload = { title, title_es, category, city, pay_range, work_type, requirements_en, requirements_es, description_en, description_es, expires_at };
+  var apply_url = (document.getElementById('job-apply-url').value || '').trim() || null;
+  if (apply_url && !/^https?:\/\//i.test(apply_url)) { alert('Apply URL must start with http:// or https://'); return; }
+  var payload = { title, title_es, category, city, pay_range, work_type, requirements_en, requirements_es, description_en, description_es, expires_at, apply_url };
   var sb = getSupabase();
   var error;
   if (id) {
@@ -3651,6 +3659,7 @@ function editJob(id) {
   document.getElementById('job-requirements-es').value = j.requirements_es || '';
   document.getElementById('job-description-en').value = j.description_en || '';
   document.getElementById('job-description-es').value = j.description_es || '';
+  document.getElementById('job-apply-url').value = j.apply_url || '';
   document.getElementById('jobs-form-title').textContent = 'Edit Job Posting';
   document.querySelector('#pane-jobs .settings-card-admin').scrollIntoView({ behavior: 'smooth' });
 }
@@ -3668,6 +3677,7 @@ function clearJobForm() {
   document.getElementById('job-requirements-es').value = '';
   document.getElementById('job-description-en').value = '';
   document.getElementById('job-description-es').value = '';
+  document.getElementById('job-apply-url').value = '';
   document.getElementById('jobs-form-title').textContent = 'New Job Posting';
 }
 
