@@ -140,10 +140,14 @@ function renderJob(j, contact) {
       '<div class="form-field">' +
         '<label class="form-label">' + (en?'Resume / Message (optional)':'Currículum / Mensaje (opcional)') + '</label>' +
         '<textarea class="form-input" id="app-message" rows="8" placeholder="' + (en?'Paste your resume here, or tell us about your experience…':'Pega aquí tu currículum, o cuéntanos sobre tu experiencia…') + '"></textarea>' +
+        '<div class="phone-note" style="color:var(--c-muted)">' + (en
+          ? 'Need to attach your resume as a file? After clicking Send Application, email it separately to <strong>hola@amigosnearme.com</strong>.'
+          : '¿Necesitas adjuntar tu currículum como archivo? Después de hacer clic en Enviar solicitud, envíalo por separado a <strong>hola@amigosnearme.com</strong>.') + '</div>' +
       '</div>' +
       '<button class="btn-apply" id="btn-apply" onclick="submitApplication()">' + (en?'Send Application →':'Enviar solicitud →') + '</button>' +
       '<div class="success-msg" id="success-msg">' +
-        (en ? '✓ Application sent! We\'ll be in touch.' : '✓ ¡Solicitud enviada! Nos pondremos en contacto.') +
+        (en ? '✓ Application sent! We\'ll be in touch.<br>If you have a resume file, please email it to <strong>hola@amigosnearme.com</strong>.'
+            : '✓ ¡Solicitud enviada! Nos pondremos en contacto.<br>Si tienes un archivo de currículum, envíalo a <strong>hola@amigosnearme.com</strong>.') +
       '</div>' +
       '<div class="signup-nudge" style="display:none"></div>' +
     '</div>';
