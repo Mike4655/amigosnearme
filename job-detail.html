@@ -114,6 +114,7 @@ function renderJob(j, contact) {
       '<a href="' + j.apply_url + '" target="_blank" rel="noopener" class="btn-apply" style="display:inline-block;text-decoration:none;text-align:center">' +
         (en ? 'Apply →' : 'Llenar formulario →') +
       '</a>' +
+      '<div class="signup-nudge" style="display:none"></div>' +
     '</div>';
   } else {
     contactHtml = '<div class="apply-card">' +
@@ -144,6 +145,7 @@ function renderJob(j, contact) {
       '<div class="success-msg" id="success-msg">' +
         (en ? '✓ Application sent! We\'ll be in touch.' : '✓ ¡Solicitud enviada! Nos pondremos en contacto.') +
       '</div>' +
+      '<div class="signup-nudge" style="display:none"></div>' +
     '</div>';
   }
 
@@ -167,6 +169,20 @@ function renderJob(j, contact) {
       (j.expires_at ? '<div class="detail-block" style="flex:1;min-width:140px"><div class="section-label">' + (en?'Expiration':'Vencimiento') + '</div>' + new Date(j.expires_at).toLocaleDateString(en?'en-US':'es-US',{year:'numeric',month:'long',day:'numeric'}) + '</div>' : '') +
     '</div>' +
     contactHtml;
+
+  var nudge = document.querySelector('#job-content .signup-nudge');
+  if (nudge) {
+    getSupabase().auth.getSession().then(function(r) {
+      if (r.data && r.data.session) return;
+      var returnTo = encodeURIComponent('job-detail.html?id=' + j.id);
+      nudge.style.cssText = 'display:block;margin-top:16px;padding-top:14px;border-top:0.5px solid var(--c-border);font-size:13px;color:var(--c-muted);line-height:1.6';
+      nudge.innerHTML = (en
+        ? 'Create a free account to get new job alerts and build your worker profile. '
+        : 'Crea una cuenta gratis para recibir nuevas ofertas y crear tu perfil de trabajador. ') +
+        '<a href="register-type.html?returnTo=' + returnTo + '" style="color:var(--c-accent);font-weight:600;text-decoration:none">' +
+        (en ? 'Register free →' : 'Registrarse gratis →') + '</a>';
+    }).catch(function(){});
+  }
 }
 
 function buildContactBlock(contact, en) {
