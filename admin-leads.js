@@ -153,8 +153,9 @@ function renderLeads() {
       td + e(l.years) + '</td>' + td + e(l.english) + '</td>' + td + e(l.pay) + '</td>' + td + e(l.start_when) + '</td>' +
       td + (l.consent_msg ? '✅' : '❌') + ' Msg<br>' + (l.consent_share ? '✅' : '❌') + ' Share</td>' +
       td + '<select class="filter-select" onchange="saveLead(this, \'status\')">' + options + '</select></td>' +
-      td + '<input class="search-input" style="min-width:160px" value="' + e(l.notes) + '" onchange="saveLead(this, \'notes\')"></td></tr>';
-  }).join('') || '<tr><td colspan="11" style="text-align:center;color:var(--c-muted);padding:20px">No applicants to show.</td></tr>';
+      td + '<input class="search-input" style="min-width:160px" value="' + e(l.notes) + '" onchange="saveLead(this, \'notes\')"></td>' +
+      td + '<button class="btn-suspend" style="background:var(--c-accent-light);color:var(--c-accent)" onclick="deleteLead(this)">Delete</button></td></tr>';
+  }).join('') || '<tr><td colspan="12" style="text-align:center;color:var(--c-muted);padding:20px">No applicants to show.</td></tr>';
 }
 
 async function saveLead(el, field) {
@@ -164,4 +165,16 @@ async function saveLead(el, field) {
   if (res.error) { leadMessage('Not saved: ' + res.error.message, true); return; }
   _leads.find(function(l){ return l.phone === phone; })[field] = el.value;
   leadMessage('✓ Saved');
+}
+
+async function deleteLead(el) {
+  var phone = el.closest('tr').dataset.phone;
+  var lead = _leads.find(function(l){ return l.phone === phone; });
+  if (!confirm('Permanently delete ' + (lead.full_name || phone) + ' (' + phone + ')?\nThis cannot be undone. Status and notes are lost.\n\nAlso delete the response in Google Forms, or the next CSV upload adds this person again.')) return;
+  // select() returns the removed rows, so a delete blocked by permissions is not reported as success
+  var res = await getSupabase().from('worker_leads').delete().eq('phone', phone).select('phone');
+  if (res.error || !res.data.length) { leadMessage('Not deleted: ' + (res.error ? res.error.message : 'no matching record'), true); return; }
+  _leads = _leads.filter(function(l){ return l.phone !== phone; });
+  renderLeads();
+  leadMessage('✓ Deleted');
 }
