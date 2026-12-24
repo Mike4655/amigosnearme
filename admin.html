@@ -218,6 +218,7 @@
 <script src="us-states.js?v=2"></script>
 <script src="worker-trades.js?v=2"></script>
 <script src="job-config.js?v=2"></script>
+<script src="admin-leads.js?v=1"></script>
 </head>
 <body>
 
@@ -233,6 +234,7 @@
   <nav class="sb-nav">
     <a class="sb-link" id="nav-analytics" onclick="showAdminPane('analytics')"><span>📊</span> Platform Analytics</a>
     <a class="sb-link active" id="nav-workers" onclick="showAdminPane('workers')"><span>👷</span> Workers</a>
+    <a class="sb-link" id="nav-leads" onclick="showAdminPane('leads')"><span>📥</span> Form Leads</a>
     <a class="sb-link" id="nav-employers" onclick="showAdminPane('employers')"><span>🏗️</span> Employers</a>
     <a class="sb-link" id="nav-businesses" onclick="showAdminPane('businesses')"><span>🏢</span> Businesses</a>
     <a class="sb-link" id="nav-customers" onclick="showAdminPane('customers')"><span>👥</span> Customers</a>
@@ -1020,6 +1022,30 @@
   <!-- ===== END BILLING PANE ===== -->
 
   <!-- ===== JOBS PANE ===== -->
+  <div id="pane-leads" style="display:none">
+    <div style="font-size:18px;font-weight:700;margin-bottom:4px">Form Leads</div>
+    <div style="font-size:12px;color:var(--c-muted);margin-bottom:12px">Google Form applicants. In the form: Responses → ⋮ → Download responses (.csv), then upload here. Uploading again keeps your status and notes. Contact or share only people who gave consent.</div>
+    <div class="toolbar">
+      <label style="padding:7px 14px;border-radius:var(--radius-sm);background:var(--c-accent);color:#fff;font-size:13px;font-weight:600;cursor:pointer">⬆️ Upload CSV<input type="file" accept=".csv" onchange="uploadLeads(this)" style="display:none"></label>
+      <input class="search-input" type="text" id="lead-search" placeholder="Search name, phone, trade, notes..." oninput="renderLeads()">
+      <select class="filter-select" id="lead-trade-filter" onchange="renderLeads()"></select>
+      <select class="filter-select" id="lead-state-filter" onchange="renderLeads()"></select>
+      <select class="filter-select" id="lead-status-filter" onchange="renderLeads()">
+        <option value="">All Statuses</option><option value="new">New</option><option value="contacted">Contacted</option><option value="qualified">Qualified</option><option value="rejected">Rejected</option>
+      </select>
+      <span id="lead-count" style="font-size:12px;color:var(--c-muted)"></span>
+    </div>
+    <div id="lead-msg" style="font-size:13px;margin-bottom:8px"></div>
+    <div class="table-card" style="overflow:auto;max-height:560px">
+      <table>
+        <thead style="position:sticky;top:0;background:var(--c-surface);z-index:1"><tr>
+          <th>Name</th><th>WhatsApp</th><th>State</th><th>Trade</th><th>Years</th><th>English</th><th>Pay</th><th>Start</th><th>Consent</th><th>Status</th><th>Notes</th>
+        </tr></thead>
+        <tbody id="lead-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
   <div id="pane-jobs" style="display:none">
 
     <!-- New Job Form -->
@@ -1987,7 +2013,7 @@ function closeSidebar() {
 
 function showAdminPane(pane) {
   closeSidebar();
-  var panes = ['businesses','customers','verification','reviews','cancellations','zelle','employers','workers','analytics','settings','billing','jobs'];
+  var panes = ['businesses','customers','verification','reviews','cancellations','zelle','employers','workers','analytics','settings','billing','jobs','leads'];
   panes.forEach(function(p) {
     var el = document.getElementById('pane-' + p);
     if (el) el.style.display = (p === pane) ? 'block' : 'none';
@@ -2007,6 +2033,7 @@ function showAdminPane(pane) {
     analytics:    ['Platform Analytics', 'Growth, plan mix, and category trends across AmigosNearMe'],
     settings:     ['Settings', 'Platform-wide defaults and admin team access'],
     billing:      ['Billing', 'Payment history and revenue breakdown by business'],
+    leads:        ['Form Leads', 'Applicants from the Google Form'],
     jobs:         ['Job Postings', 'Post, edit, and manage open job listings']
   };
   document.getElementById('top-bar-title').textContent = titles[pane][0];
@@ -2022,6 +2049,7 @@ function showAdminPane(pane) {
   if (pane === 'reviews')       { loadFlaggedReviews(); setNavBadge('badge-reviews', 0); }
   if (pane === 'billing')       loadAdminBilling();
   if (pane === 'jobs')          loadJobs();
+  if (pane === 'leads')         loadLeads();
 }
 
 function setNavBadge(id, count) {

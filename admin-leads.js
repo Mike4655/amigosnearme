@@ -1,0 +1,154 @@
+// Admin "Leads" tab: applicants from the Google Form, uploaded as CSV.
+// Needs worker-trades.js, us-states.js and escHtml() from admin.html. Every CSV value is untrusted.
+
+// Form question -> column, matched on a fragment of the question title
+var LEAD_COLUMNS = {
+  submitted_at: ['timestamp', 'marca temporal'],
+  full_name: ['full name'], phone: ['whatsapp number'], email: ['email (optional)'],
+  state: ['which state'], pref_lang: ['preferred language'],
+  main_trade: ['main trade'], other_trade: ['another trade'], years: ['years of experience'],
+  history: ['recent work history'], certs: ['certifications'], english: ['english level'],
+  transport: ['own transportation'], tools: ['own tools'], crew_leader: ['crew leader'],
+  crew_size: ['on your crew'], pay: ['desired hourly pay'], start_when: ['when can you start'],
+  work_auth: ['legally authorized'], ref_name: ['name of the person who referred'],
+  ref_phone: ['phone of the person who referred'],
+  consent_msg: ['authorization: messages'], consent_share: ['authorization: sharing']
+};
+var LEAD_STATUSES = { new: 'New', contacted: 'Contacted', qualified: 'Qualified', rejected: 'Rejected' };
+var _leads = [];
+
+function parseCSV(text) {
+  var rows = [], row = [], cell = '', quoted = false;
+  text = text.replace(/^﻿/, '');
+  for (var i = 0; i < text.length; i++) {
+    var c = text[i];
+    if (quoted) {
+      if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false; }
+      else cell += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (c !== '\r') cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
+function normalizePhone(value) {
+  var d = String(value || '').replace(/\D/g, '');
+  if (d.length === 10) return '+1' + d;
+  return d.length >= 8 ? '+' + d : '';
+}
+
+// "Framing / Carpintería de estructura" or "Ayudante / Helper" -> trade key (null if not on the list)
+function leadTradeKey(value) {
+  var parts = String(value || '').split(' / ').map(function(s){ return s.trim().toLowerCase(); });
+  return TRADE_KEYS.find(function(k) {
+    return parts.indexOf(TRADE_LABELS[k].en.toLowerCase()) !== -1 || parts.indexOf(TRADE_LABELS[k].es.toLowerCase()) !== -1;
+  }) || null;
+}
+
+function csvToLeads(text) {
+  var rows = parseCSV(text);
+  if (rows.length < 2) throw new Error('The file has no responses.');
+  var head = rows[0].map(function(h){ return h.toLowerCase(); });
+  var index = {};
+  Object.keys(LEAD_COLUMNS).forEach(function(col) {
+    index[col] = head.findIndex(function(h) { return LEAD_COLUMNS[col].some(function(f){ return h.indexOf(f) !== -1; }); });
+  });
+  var missing = ['full_name', 'phone', 'state', 'main_trade', 'consent_msg', 'consent_share'].filter(function(c){ return index[c] === -1; });
+  if (missing.length) throw new Error('This does not look like the sign-up form. Missing columns: ' + missing.join(', '));
+
+  var byPhone = {}, skipped = 0, duplicates = 0;
+  rows.slice(1).forEach(function(r) {
+    if (!r.some(function(v){ return v.trim(); })) return;
+    var lead = {};
+    Object.keys(index).forEach(function(col) { lead[col] = index[col] === -1 ? '' : (r[index[col]] || '').trim(); });
+    lead.phone = normalizePhone(lead.phone);
+    if (!lead.phone) { skipped++; return; }
+    lead.consent_msg = !!lead.consent_msg;
+    lead.consent_share = !!lead.consent_share;
+    lead.main_trade_key = leadTradeKey(lead.main_trade);
+    lead.other_trade_key = leadTradeKey(lead.other_trade);
+    if (byPhone[lead.phone]) duplicates++;
+    byPhone[lead.phone] = lead;   // later response wins
+  });
+  return { leads: Object.values(byPhone), skipped: skipped, duplicates: duplicates };
+}
+
+function leadMessage(text, isError) {
+  var el = document.getElementById('lead-msg');
+  el.textContent = text;
+  el.style.color = isError ? 'var(--c-accent)' : 'var(--c-green)';
+}
+
+async function uploadLeads(input) {
+  var file = input.files[0];
+  input.value = '';
+  if (!file) return;
+  try {
+    var parsed = csvToLeads(await file.text());
+    if (!parsed.leads.length) throw new Error('No rows with a valid phone number.');
+    // status and notes are not in the payload, so re-uploading keeps them
+    var res = await getSupabase().from('worker_leads').upsert(parsed.leads, { onConflict: 'phone' });
+    if (res.error) throw res.error;
+    leadMessage('✓ ' + parsed.leads.length + ' applicants saved' +
+      (parsed.duplicates ? ', ' + parsed.duplicates + ' duplicate responses merged' : '') +
+      (parsed.skipped ? ', ' + parsed.skipped + ' skipped (no phone number)' : ''));
+    await loadLeads();
+  } catch (e) { leadMessage('Upload failed: ' + e.message, true); }
+}
+
+async function loadLeads() {
+  var tradeSel = document.getElementById('lead-trade-filter');
+  if (!tradeSel.options.length) {
+    fillCategorySelect(tradeSel, 'All Trades', function(c){ return c.en; });
+    tradeSel.querySelector('option[value="other"]').remove();
+    fillStateOptions(document.getElementById('lead-state-filter'), 'All States');
+  }
+  var res = await getSupabase().from('worker_leads').select('*').order('created_at', { ascending: false });
+  if (res.error) { leadMessage('Could not load: ' + res.error.message, true); return; }
+  _leads = res.data || [];
+  renderLeads();
+}
+
+function renderLeads() {
+  var q = document.getElementById('lead-search').value.trim().toLowerCase();
+  var trade = document.getElementById('lead-trade-filter').value;
+  var state = document.getElementById('lead-state-filter').value;
+  var status = document.getElementById('lead-status-filter').value;
+  var shown = _leads.filter(function(l) {
+    if (trade && l.main_trade_key !== trade && l.other_trade_key !== trade) return false;
+    if (state && l.state !== state) return false;
+    if (status && l.status !== status) return false;
+    return !q || [l.full_name, l.phone, l.email, l.main_trade, l.other_trade, l.certs, l.notes].join(' ').toLowerCase().indexOf(q) !== -1;
+  });
+  document.getElementById('lead-count').textContent = shown.length + ' of ' + _leads.length;
+  var e = function(v){ return escHtml(v || ''); };
+  var td = '<td style="font-size:12px;vertical-align:top">';
+  document.getElementById('lead-table-body').innerHTML = shown.map(function(l) {
+    var details = [['Email', l.email], ['History', l.history], ['Certifications', l.certs], ['Transport', l.transport],
+      ['Tools', l.tools], ['Crew leader', l.crew_leader], ['Crew size', l.crew_size], ['Work authorized', l.work_auth],
+      ['Language', l.pref_lang], ['Referred by', [l.ref_name, l.ref_phone].filter(Boolean).join(' ')], ['Submitted', l.submitted_at]]
+      .filter(function(x){ return x[1]; }).map(function(x){ return '<div><strong>' + x[0] + ':</strong> ' + e(x[1]) + '</div>'; }).join('');
+    var options = Object.keys(LEAD_STATUSES).map(function(k){ return '<option value="' + k + '"' + (l.status === k ? ' selected' : '') + '>' + LEAD_STATUSES[k] + '</option>'; }).join('');
+    return '<tr data-phone="' + e(l.phone) + '">' +
+      td + '<strong>' + e(l.full_name) + '</strong><details><summary style="cursor:pointer;color:var(--c-muted)">Details</summary>' + details + '</details></td>' +
+      td + '<a href="https://wa.me/' + l.phone.replace(/\D/g, '') + '" target="_blank" rel="noopener">' + e(l.phone) + '</a></td>' +
+      td + e(l.state) + '</td>' +
+      td + e(l.main_trade) + (l.other_trade && !/ninguno|none/i.test(l.other_trade) ? '<div style="color:var(--c-muted)">+ ' + e(l.other_trade) + '</div>' : '') + '</td>' +
+      td + e(l.years) + '</td>' + td + e(l.english) + '</td>' + td + e(l.pay) + '</td>' + td + e(l.start_when) + '</td>' +
+      td + (l.consent_msg ? '✅' : '❌') + ' Msg<br>' + (l.consent_share ? '✅' : '❌') + ' Share</td>' +
+      td + '<select class="filter-select" onchange="saveLead(this, \'status\')">' + options + '</select></td>' +
+      td + '<input class="search-input" style="min-width:160px" value="' + e(l.notes) + '" onchange="saveLead(this, \'notes\')"></td></tr>';
+  }).join('') || '<tr><td colspan="11" style="text-align:center;color:var(--c-muted);padding:20px">No applicants to show.</td></tr>';
+}
+
+async function saveLead(el, field) {
+  var phone = el.closest('tr').dataset.phone;
+  var change = {}; change[field] = el.value;
+  var res = await getSupabase().from('worker_leads').update(change).eq('phone', phone);
+  if (res.error) { leadMessage('Not saved: ' + res.error.message, true); return; }
+  _leads.find(function(l){ return l.phone === phone; })[field] = el.value;
+  leadMessage('✓ Saved');
+}
