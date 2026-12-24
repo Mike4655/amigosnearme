@@ -477,8 +477,8 @@ if (new URLSearchParams(window.location.search).get('type') === 'staffing') docu
     <h1 id="step2-title-biz-en" style="font-family:var(--font-display);font-size:28px;margin-bottom:8px" data-en>Your business information</h1>
     <h1 id="step2-title-wkr-es" style="font-family:var(--font-display);font-size:28px;margin-bottom:8px;display:none" data-es>Tu información personal</h1>
     <h1 id="step2-title-wkr-en" style="font-family:var(--font-display);font-size:28px;margin-bottom:8px;display:none" data-en>Your personal information</h1>
-    <p style="color:var(--c-muted);font-size:15px;margin-bottom:28px" data-es>Esta información aparecerá en tu perfil público.</p>
-    <p style="color:var(--c-muted);font-size:15px;margin-bottom:28px" data-en>This information will appear on your public profile.</p>
+    <p style="color:var(--c-muted);font-size:15px;margin-bottom:28px" data-es>Solo AmigosNearMe ve su perfil. Le preguntamos antes de compartirlo con una empresa.</p>
+    <p style="color:var(--c-muted);font-size:15px;margin-bottom:28px" data-en>Only AmigosNearMe sees your profile. We ask you before sharing it with a company.</p>
 
     <div class="form-card">
       <!-- card title: business vs worker -->
@@ -653,8 +653,8 @@ if (new URLSearchParams(window.location.search).get('type') === 'staffing') docu
         <div class="field-label" data-es>Trabajos completados hasta ahora <span class="opt">(opcional)</span></div>
         <div class="field-label" data-en>Jobs completed so far <span class="opt">(optional)</span></div>
         <input class="form-input" type="number" min="0" placeholder="0" id="f-staffing-jobs-completed" style="max-width:140px">
-        <div style="font-size:11px; color:var(--c-hint); margin-top:4px" data-es>Este número lo ingresas tú mismo y aparecerá en tu perfil público. AmigosNearMe no lo verifica.</div>
-        <div style="font-size:11px; color:var(--c-hint); margin-top:4px" data-en>You enter this number yourself and it will show on your public profile. AmigosNearMe does not verify it.</div>
+        <div style="font-size:11px; color:var(--c-hint); margin-top:4px" data-es>Este número lo ingresas tú mismo AmigosNearMe no lo verifica.</div>
+        <div style="font-size:11px; color:var(--c-hint); margin-top:4px" data-en>You enter this number yourself AmigosNearMe does not verify it.</div>
       </div>
     </div>
 
@@ -928,8 +928,8 @@ if (new URLSearchParams(window.location.search).get('type') === 'staffing') docu
   <div id="step-4" style="display:none">
     <h1 style="font-family:var(--font-display);font-size:28px;margin-bottom:8px" data-es>Completa tu perfil</h1>
     <h1 style="font-family:var(--font-display);font-size:28px;margin-bottom:8px" data-en>Complete your profile</h1>
-    <p style="color:var(--c-muted);font-size:15px;margin-bottom:28px" data-es>Un perfil completo recibe 3x más contactos.</p>
-    <p style="color:var(--c-muted);font-size:15px;margin-bottom:28px" data-en>A complete profile gets 3x more contacts.</p>
+    <p style="color:var(--c-muted);font-size:15px;margin-bottom:28px" data-es>Un perfil completo nos ayuda a encontrarle el trabajo adecuado.</p>
+    <p style="color:var(--c-muted);font-size:15px;margin-bottom:28px" data-en>A complete profile helps us match you with the right job.</p>
 
     <div class="form-card">
       <!-- title: business vs worker -->
@@ -1182,7 +1182,7 @@ if (new URLSearchParams(window.location.search).get('type') === 'staffing') docu
         <input type="file" id="worker-photo-input" accept="image/*" style="display:none" onchange="onWorkerPhotoSelected(this)">
         <div>
           <div style="font-size:13px;font-weight:500;color:var(--c-text);margin-bottom:4px"><span data-es>Agrega tu foto de perfil</span><span data-en>Add your profile photo</span></div>
-          <div style="font-size:12px;color:var(--c-muted)"><span data-es>Aparecerá en tu tarjeta de búsqueda y perfil</span><span data-en>Shown on your search card and profile page</span></div>
+          <div style="font-size:12px;color:var(--c-muted)"><span data-es>Se muestra en su perfil</span><span data-en>Shown on your profile</span></div>
           <button type="button" onclick="selectWorkerPhoto()" style="margin-top:8px;padding:6px 14px;border-radius:var(--radius-sm);background:var(--c-bg);border:0.5px solid var(--c-border);font-size:12px;font-weight:500;color:var(--c-text);cursor:pointer;font-family:var(--font-body)"><span data-es>Seleccionar foto</span><span data-en>Select photo</span></button>
         </div>
       </div>
@@ -1260,8 +1260,8 @@ if (new URLSearchParams(window.location.search).get('type') === 'staffing') docu
       <div class="success-actions" id="success-actions-normal">
         <a href="login.html" class="btn-secondary" data-es>Ya confirmé — Iniciar sesión →</a>
         <a href="login.html" class="btn-secondary" data-en>I confirmed — Log in →</a>
-        <a href="worker-search.html" class="btn-secondary" data-es>Ver la plataforma</a>
-        <a href="worker-search.html" class="btn-secondary" data-en>Browse platform</a>
+        <a href="jobs.html" class="btn-secondary" data-es>Ver empleos</a>
+        <a href="jobs.html" class="btn-secondary" data-en>Browse jobs</a>
       </div>
     </div>
     <!-- ACH pending success -->

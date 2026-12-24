@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AmigosNearMe — Construction &amp; Manufacturing Workers</title>
-<meta name="description" content="Find construction and manufacturing workers, or find your next job. In English &amp; Español.">
+<meta name="description" content="Request construction and manufacturing workers, or find your next job. In English &amp; Español.">
 <meta property="og:title" content="AmigosNearMe — Construction &amp; Manufacturing Workers">
 <meta property="og:description" content="Construction and manufacturing workers, ready to work.">
 <meta property="og:url" content="https://www.amigosnearme.com">
@@ -446,8 +446,8 @@
       <h1 data-en>Construction and factory workers, <em>ready to work.</em></h1>
       <p class="hero-sub feature-business" data-es>Descubre negocios latinos verificados en Atlanta — trabajo de calidad a precios justos y honestos.</p>
       <p class="hero-sub feature-business" data-en>Discover verified Hispanic-owned businesses in Atlanta — quality work at fair, honest prices.</p>
-      <p class="hero-sub" data-es>Encuentra trabajadores de construcción y manufactura, o crea tu perfil gratis y encuentra tu próximo empleo.</p>
-      <p class="hero-sub" data-en>Find construction and manufacturing workers, or create your free profile and find your next job.</p>
+      <p class="hero-sub" data-es>Solicite trabajadores de construcción y manufactura, o cree su perfil gratis y encuentre su próximo empleo.</p>
+      <p class="hero-sub" data-en>Request construction and manufacturing workers, or create your free profile and find your next job.</p>
       <div class="hero-actions">
         <a href="search.html" class="btn-primary feature-business" data-es>Buscar Negocios →</a>
         <a href="search.html" class="btn-primary feature-business" data-en>Find Businesses →</a>
@@ -848,6 +848,8 @@ async function loadFeaturedBusinesses() {
 }
 
 async function loadFeaturedWorkers() {
+  return; // worker profiles are private: nothing to feature
+
   var container = document.getElementById('featured-biz-list');
   if (!container) return;
   try {
@@ -907,11 +909,7 @@ async function loadCategoryCounts() {
       .eq('is_worker', false);
 
     // 워커 수
-    var { count: workerCount } = await sb
-      .from('worker_public')
-      .select('id', { count: 'exact', head: true })
-      .neq('account_status', 'suspended')
-      .eq('is_worker', true);
+    var workerCount = 0; // worker profiles are private now
 
     // 카테고리별 카운트 집계
     var catCounts = {};

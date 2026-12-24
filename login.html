@@ -327,7 +327,7 @@
     <div class="divider" data-es>O</div>
     <div class="divider" data-en>OR</div>
 
-    <a href="worker-search.html" class="btn-guest">
+    <a href="jobs.html" class="btn-guest">
       <span>🔍</span>
       <span data-es>Continuar sin cuenta</span>
       <span data-en>Continue without an account</span>
@@ -603,7 +603,7 @@ function selectUserType(type) {
   }
 
   if (type === 'worker') {
-    document.querySelector('#form-login .auth-sub[data-es]').textContent = 'Inicia sesión para ver y gestionar tu perfil público de trabajador.';
+    document.querySelector('#form-login .auth-sub[data-es]').textContent = 'Inicia sesión para ver y gestionar tu perfil de trabajador.';
     document.querySelector('#form-login .auth-sub[data-en]').textContent = 'Log in to view and manage your worker profile.';
     // 워커는 로그인만 (신규 가입은 register.html?type=staffing)
     switchAuthTab('login');
