@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>/* only workers create accounts - delete this block to restore the choice screen */
+(function(){ var back = new URLSearchParams(location.search).get('returnTo');
+  location.replace('register.html?type=staffing' + (back ? '&returnTo=' + encodeURIComponent(back) : '')); })();</script>
 <meta charset="UTF-8">
 <!-- FEATURE FLAG: Business/Customer 기능 비활성화 시 이 블록을 제거하면 복구됨 -->
 <style>html body .feature-business.feature-business { display: none !important; }</style>

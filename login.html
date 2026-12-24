@@ -156,6 +156,8 @@
     .acc-tab{flex:1;flex-direction:column;justify-content:center;align-items:center;padding:8px 2px;font-size:10.5px;gap:3px;text-align:center;white-space:normal;line-height:1.3}
   }
 </style>
+<style>/* sign-in is for workers only: no account type choice */
+#type-selector,#auth-context-banner{display:none !important}</style>
 </head>
 <body>
 
@@ -334,8 +336,9 @@
     <div class="biz-link-box">
       <span data-es>¿Eres trabajador nuevo? </span>
       <span data-en>New worker? </span>
-      <a href="register-type.html" data-es>Regístrate aquí →</a>
-      <a href="register-type.html" data-en>Register here →</a>
+      <a href="register.html?type=staffing" data-es>Regístrate aquí →</a>
+      <a href="register.html?type=staffing" data-en>Register here →</a>
+      <div style="margin-top:8px"><a href="request-workers.html" data-es>¿Busca trabajadores? Solicítelos sin crear cuenta →</a><a href="request-workers.html" data-en>Need workers? Request them without an account →</a></div>
     </div>
   </div>
   </div><!-- /auth-form-wrap -->
@@ -1413,12 +1416,9 @@ document.addEventListener('DOMContentLoaded', async function() {
         return;
       }
 
-      // URL 파라미터로 타입 지정된 경우
-      if (typeParam && USER_TYPE_INFO[typeParam]) {
-        selectUserType(typeParam);
-        // ?mode=login 이면 signup 대신 login 탭으로
-        if (params.get('mode') === 'login') switchAuthTab('login');
-      }
+      // no type choice any more: the form is the worker sign-in
+      // (existing other accounts still work; the destination follows the account type)
+      selectUserType('worker');
     }
   } catch(e) { console.error('Session check error:', e); }
 });
