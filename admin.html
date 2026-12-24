@@ -219,6 +219,7 @@
 <script src="worker-trades.js?v=2"></script>
 <script src="job-config.js?v=2"></script>
 <script src="admin-leads.js?v=3"></script>
+<script src="admin-placements.js?v=1"></script>
 </head>
 <body>
 
@@ -235,6 +236,7 @@
     <a class="sb-link" id="nav-analytics" onclick="showAdminPane('analytics')"><span>📊</span> Platform Analytics</a>
     <a class="sb-link active" id="nav-workers" onclick="showAdminPane('workers')"><span>👷</span> Workers</a>
     <a class="sb-link" id="nav-leads" onclick="showAdminPane('leads')"><span>📥</span> Form Leads</a>
+    <a class="sb-link" id="nav-placements" onclick="showAdminPane('placements')"><span>🤝</span> Placements</a>
     <a class="sb-link" id="nav-employers" onclick="showAdminPane('employers')"><span>🏗️</span> Employers</a>
     <a class="sb-link" id="nav-businesses" onclick="showAdminPane('businesses')"><span>🏢</span> Businesses</a>
     <a class="sb-link" id="nav-customers" onclick="showAdminPane('customers')"><span>👥</span> Customers</a>
@@ -1043,6 +1045,45 @@
         </tr></thead>
         <tbody id="lead-table-body"></tbody>
       </table>
+    </div>
+  </div>
+
+  <div id="pane-placements" style="display:none">
+    <div style="font-size:18px;font-weight:700;margin-bottom:4px">Placements</div>
+    <div id="pl-totals" style="font-size:13px;color:var(--c-muted);margin-bottom:12px"></div>
+    <div class="toolbar" style="flex-wrap:wrap">
+      <input class="search-input" style="min-width:150px" type="text" id="req-company_name" placeholder="Company *">
+      <input class="search-input" style="min-width:150px" type="text" id="req-contact_name" placeholder="Contact person">
+      <input class="search-input" style="min-width:150px" type="text" id="req-contact_phone" placeholder="Contact phone">
+      <input class="search-input" style="min-width:150px" type="text" id="req-contact_email" placeholder="Contact email">
+      <select class="filter-select" id="req-trade"></select>
+      <input class="search-input" style="min-width:150px" type="number" id="req-headcount" placeholder="Headcount">
+      <input class="search-input" style="min-width:150px" type="text" id="req-pay" placeholder="Pay (e.g. $25/hr)">
+      <input class="search-input" style="min-width:150px" type="text" id="req-housing" placeholder="Housing">
+      <select class="filter-select" id="req-state"></select>
+      <input class="search-input" style="min-width:150px" type="text" id="req-city" placeholder="City">
+      <label style="font-size:12px">Start <input class="search-input" style="min-width:130px" type="date" id="req-start_date"></label>
+      <input class="search-input" style="min-width:150px" type="number" id="req-fee_amount" placeholder="Fee per hire ($)">
+      <input class="search-input" style="min-width:150px" type="text" id="req-form_url" placeholder="Application form link">
+      <select class="filter-select" id="req-status"><option value="open">Open</option><option value="filled">Filled</option><option value="closed">Closed</option></select>
+      <input class="search-input" style="min-width:150px" type="text" id="req-notes" placeholder="Notes">
+      <label style="font-size:13px"><input type="checkbox" id="req-agreement"> Fee agreement signed</label>
+      <button class="btn-save" id="req-save" onclick="saveRequest()">Add request</button>
+      <button class="btn-save" onclick="clearRequestForm()">Clear</button>
+    </div>
+    <div id="pl-msg" style="font-size:13px;margin-bottom:8px"></div>
+    <div class="table-card" style="overflow:auto;max-height:360px"><table><thead><tr><th>Company</th><th>Need</th><th>Pay / Housing</th><th>Start</th><th>Fee</th><th>Agreement</th><th>Listed / Sent / Started</th><th>Due / Paid</th><th>Status</th><th></th></tr></thead><tbody id="req-table-body"></tbody></table></div>
+    <div id="pl-detail" style="display:none;margin-top:20px">
+      <div class="toolbar"><strong id="pl-title"></strong><button class="btn-save" onclick="exportShareList()">⬇️ List for company (CSV)</button></div>
+      <div class="table-card" style="overflow:auto;max-height:420px"><table><thead><tr><th>Name</th><th>WhatsApp</th><th>Consent</th><th>Stage</th><th>Start</th><th>Fee ($)</th><th>Notes</th><th></th></tr></thead><tbody id="cand-table-body"></tbody></table></div>
+      <div style="font-weight:600;margin:16px 0 6px">Add from Form Leads and registered workers</div>
+      <div class="toolbar"><input class="search-input" id="pick-search" placeholder="Search name or phone" oninput="renderPicker()">
+        <label style="font-size:12px"><input type="checkbox" id="pick-trade" onchange="renderPicker()"> Same trade only</label>
+        <label style="font-size:12px"><input type="checkbox" id="pick-state" onchange="renderPicker()"> Same state only</label></div>
+      <div id="pick-list" style="max-height:220px;overflow:auto"></div>
+      <div style="font-weight:600;margin:16px 0 6px">Add applicants by phone (paste rows from the job form responses)</div>
+      <textarea id="pl-paste" class="search-input" style="width:100%;min-height:80px"></textarea>
+      <div><button class="btn-save" onclick="addByPhone()">Add as Applied</button></div>
     </div>
   </div>
 
@@ -2013,7 +2054,7 @@ function closeSidebar() {
 
 function showAdminPane(pane) {
   closeSidebar();
-  var panes = ['businesses','customers','verification','reviews','cancellations','zelle','employers','workers','analytics','settings','billing','jobs','leads'];
+  var panes = ['businesses','customers','verification','reviews','cancellations','zelle','employers','workers','analytics','settings','billing','jobs','leads','placements'];
   panes.forEach(function(p) {
     var el = document.getElementById('pane-' + p);
     if (el) el.style.display = (p === pane) ? 'block' : 'none';
@@ -2034,11 +2075,13 @@ function showAdminPane(pane) {
     settings:     ['Settings', 'Platform-wide defaults and admin team access'],
     billing:      ['Billing', 'Payment history and revenue breakdown by business'],
     leads:        ['Form Leads', 'Applicants from the Google Form'],
+    placements:   ['Placements', 'Company requests, candidates, hires and fees'],
     jobs:         ['Job Postings', 'Post, edit, and manage open job listings']
   };
   document.getElementById('top-bar-title').textContent = titles[pane][0];
   document.getElementById('top-bar-sub').textContent = titles[pane][1];
 
+  if (pane === 'placements')    loadPlacements();
   if (pane === 'analytics')     loadAnalytics();
   if (pane === 'customers')     loadCustomers();
   if (pane === 'employers')     loadEmployers();

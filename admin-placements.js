@@ -1,0 +1,278 @@
+// Admin "Placements" tab: sub-contractor requests -> candidates -> started -> fee paid.
+// Needs worker-trades.js, us-states.js, job-config.js, admin-leads.js (normalizePhone) and escHtml().
+
+var REQ_STATUSES = { open: 'Open', filled: 'Filled', closed: 'Closed' };
+var STAGES = { candidate: 'Candidate', applied: 'Applied', sent: 'Sent to company', interview: 'Interview',
+               started: 'Started work', invoiced: 'Invoiced', paid: 'Paid', rejected: 'Rejected' };
+var REQ_FIELDS = ['company_name','contact_name','contact_phone','contact_email','trade','headcount','pay','housing','state','city','start_date','fee_amount','form_url','status','notes'];
+var _reqs = [], _places = [], _people = [], _reqId = null, _editId = null;
+
+function $id(id) { return document.getElementById(id); }
+function money(n) { return '$' + Number(n || 0).toLocaleString('en-US'); }
+function plMessage(text, isError) {
+  var el = $id('pl-msg');
+  el.textContent = text;
+  el.style.color = isError ? 'var(--c-accent)' : 'var(--c-green)';
+}
+function currentRequest() { return _reqs.find(function(r){ return r.id === _reqId; }); }
+
+function summarize(list) {
+  var s = { total: 0, sent: 0, started: 0, due: 0, paid: 0 };
+  list.forEach(function(p) {
+    if (p.stage === 'rejected') return;
+    s.total++;
+    if (['sent','interview','started','invoiced','paid'].indexOf(p.stage) !== -1) s.sent++;
+    if (['started','invoiced','paid'].indexOf(p.stage) !== -1) s.started++;
+    if (p.stage === 'started' || p.stage === 'invoiced') s.due += Number(p.fee || 0);
+    if (p.stage === 'paid') s.paid += Number(p.fee || 0);
+  });
+  return s;
+}
+
+async function loadPlacements() {
+  if (!$id('req-trade').options.length) {
+    fillCategorySelect($id('req-trade'), 'Trade…', function(c){ return c.en; });
+    fillStateCodeOptions($id('req-state'), 'State…');
+  }
+  var sb = getSupabase();
+  var r = await sb.from('staff_requests').select('*').order('created_at', { ascending: false });
+  var p = await sb.from('placements').select('*').order('created_at', { ascending: true });
+  // candidates to pick from: form leads and registered workers (the admin may read both)
+  var l = await sb.from('worker_leads').select('phone, full_name, state, main_trade_key, other_trade_key, years, english, transport, certs, consent_share, status');
+  var m = await sb.from('businesses').select('business_name, whatsapp_phone, service_area, staffing_types, staffing_type_other, account_status').eq('is_worker', true);
+  var err = r.error || p.error || l.error || m.error;
+  if (err) { plMessage('Could not load: ' + err.message, true); return; }
+  _reqs = r.data; _places = p.data;
+  var byPhone = {};
+  (m.data || []).filter(function(w){ return w.account_status === 'active'; }).forEach(function(w) {
+    var phone = normalizePhone(w.whatsapp_phone);
+    if (phone) byPhone[phone] = { phone: phone, name: w.business_name || '', source: 'member', share: false,
+      trades: workerTradeKeys(w), state: memberState(w.service_area) };
+  });
+  (l.data || []).forEach(function(x) {   // a lead carries the sharing consent, so it wins
+    if (x.status === 'rejected') return;
+    byPhone[x.phone] = { phone: x.phone, name: x.full_name || '', source: 'lead', share: !!x.consent_share,
+      trades: [x.main_trade_key, x.other_trade_key].filter(Boolean), state: x.state || '', lead: x };
+  });
+  _people = Object.values(byPhone);
+  renderRequests();
+}
+
+// registered workers store the state name at the end of service_area; none means Georgia
+function memberState(area) {
+  return US_STATES.map(function(s){ return s[1]; }).find(function(n){ return stateInArea(area, n); }) || '';
+}
+
+function renderRequests() {
+  var e = function(v){ return escHtml(v == null ? '' : String(v)); };
+  var td = '<td style="font-size:12px;vertical-align:top">';
+  var all = summarize(_places);
+  $id('pl-totals').textContent = _reqs.filter(function(r){ return r.status === 'open'; }).length + ' open requests · ' +
+    all.started + ' started · fees due ' + money(all.due) + ' · collected ' + money(all.paid);
+  $id('req-table-body').innerHTML = _reqs.map(function(r) {
+    var s = summarize(_places.filter(function(p){ return p.request_id === r.id; }));
+    return '<tr data-id="' + e(r.id) + '"' + (r.id === _reqId ? ' style="background:var(--c-green-light)"' : '') + '>' +
+      td + '<strong>' + e(r.company_name) + '</strong><div style="color:var(--c-muted)">' + e(r.contact_name) + ' ' + e(r.contact_phone) + '</div></td>' +
+      td + e(r.trade && TRADE_LABELS[r.trade] ? TRADE_LABELS[r.trade].en : r.trade) + ' × ' + e(r.headcount || '?') +
+        '<div style="color:var(--c-muted)">' + e([r.city, r.state].filter(Boolean).join(', ')) + '</div></td>' +
+      td + e(r.pay) + '<div style="color:var(--c-muted)">' + e(r.housing) + '</div></td>' +
+      td + e(r.start_date) + '</td>' + td + (r.fee_amount == null ? '—' : money(r.fee_amount)) + '</td>' +
+      td + (r.agreement_signed ? '✅ Signed' : '⚠️ Not signed') + '</td>' +
+      td + s.total + ' / ' + s.sent + ' / ' + s.started + '</td>' +
+      td + money(s.due) + ' / ' + money(s.paid) + '</td>' + td + e(REQ_STATUSES[r.status]) + '</td>' +
+      td + '<button class="btn-save" onclick="openRequest(this)">Candidates</button> ' +
+        '<button class="btn-save" onclick="editRequest(this)">Edit</button> ' +
+        '<button class="btn-suspend" onclick="deleteRequest(this)">Delete</button></td></tr>';
+  }).join('') || '<tr><td colspan="10" style="text-align:center;color:var(--c-muted);padding:20px">No requests yet.</td></tr>';
+  renderCandidates();
+}
+
+function rowId(el) { return el.closest('tr').dataset.id; }
+
+function clearRequestForm() {
+  _editId = null;
+  REQ_FIELDS.forEach(function(f){ $id('req-' + f).value = f === 'status' ? 'open' : ''; });
+  $id('req-agreement').checked = false;
+  $id('req-save').textContent = 'Add request';
+}
+
+function editRequest(el) {
+  var r = _reqs.find(function(x){ return x.id === rowId(el); });
+  _editId = r.id;
+  REQ_FIELDS.forEach(function(f){ $id('req-' + f).value = r[f] == null ? '' : r[f]; });
+  $id('req-agreement').checked = !!r.agreement_signed;
+  $id('req-save').textContent = 'Save changes';
+  $id('req-company_name').focus();
+}
+
+async function saveRequest() {
+  var data = {};
+  REQ_FIELDS.forEach(function(f){ data[f] = $id('req-' + f).value.trim() || null; });
+  data.agreement_signed = $id('req-agreement').checked;
+  if (!data.company_name) { plMessage('Company name is required.', true); return; }
+  var sb = getSupabase().from('staff_requests');
+  var res = _editId ? await sb.update(data).eq('id', _editId) : await sb.insert(data);
+  if (res.error) { plMessage('Not saved: ' + res.error.message, true); return; }
+  clearRequestForm();
+  plMessage('✓ Request saved');
+  await loadPlacements();
+}
+
+async function deleteRequest(el) {
+  var id = rowId(el);
+  var mine = _places.filter(function(p){ return p.request_id === id; });
+  if (summarize(mine).started) { plMessage('Someone already started on this request. Set it to Closed instead, so the fee record stays.', true); return; }
+  if (!confirm('Permanently delete this request and its ' + mine.length + ' candidates?')) return;
+  var res = await getSupabase().from('staff_requests').delete().eq('id', id);
+  if (res.error) { plMessage('Not deleted: ' + res.error.message, true); return; }
+  if (_reqId === id) _reqId = null;
+  await loadPlacements();
+}
+
+function openRequest(el) {
+  _reqId = rowId(el);
+  var r = currentRequest();
+  $id('pick-trade').checked = !!(r.trade && TRADE_LABELS[r.trade]);
+  $id('pick-state').checked = false;
+  $id('pick-search').value = '';
+  renderRequests();
+}
+
+function renderCandidates() {
+  var r = currentRequest();
+  $id('pl-detail').style.display = r ? 'block' : 'none';
+  if (!r) return;
+  var e = function(v){ return escHtml(v == null ? '' : String(v)); };
+  var td = '<td style="font-size:12px;vertical-align:top">';
+  var mine = _places.filter(function(p){ return p.request_id === r.id; });
+  $id('pl-title').textContent = 'Candidates — ' + r.company_name;
+  $id('cand-table-body').innerHTML = mine.map(function(p) {
+    var options = Object.keys(STAGES).map(function(k){ return '<option value="' + k + '"' + (p.stage === k ? ' selected' : '') + '>' + STAGES[k] + '</option>'; }).join('');
+    return '<tr data-id="' + e(p.id) + '">' +
+      td + '<strong>' + e(p.worker_name || '(no name)') + '</strong><div style="color:var(--c-muted)">' + e(p.source) + '</div></td>' +
+      td + '<a href="https://wa.me/' + p.phone.replace(/\D/g, '') + '" target="_blank" rel="noopener">' + e(p.phone) + '</a></td>' +
+      td + '<label><input type="checkbox"' + (p.share_ok ? ' checked' : '') + ' onchange="savePlacement(this, \'share_ok\')"> OK to share</label></td>' +
+      td + '<select class="filter-select" onchange="savePlacement(this, \'stage\')">' + options + '</select></td>' +
+      td + '<input type="date" class="search-input" style="min-width:130px" value="' + e(p.start_date) + '" onchange="savePlacement(this, \'start_date\')"></td>' +
+      td + '<input type="number" min="0" class="search-input" style="min-width:90px;width:90px" value="' + e(p.fee) + '" onchange="savePlacement(this, \'fee\')"></td>' +
+      td + '<input class="search-input" style="min-width:150px" value="' + e(p.notes) + '" onchange="savePlacement(this, \'notes\')"></td>' +
+      td + '<button class="btn-suspend" onclick="removePlacement(this)">Remove</button></td></tr>';
+  }).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--c-muted);padding:20px">No candidates yet.</td></tr>';
+  renderPicker();
+}
+
+function renderPicker() {
+  var r = currentRequest();
+  if (!r) return;
+  var e = function(v){ return escHtml(v || ''); };
+  var used = {};
+  _places.forEach(function(p){ if (p.request_id === r.id) used[p.phone] = true; });
+  var stateName = (US_STATES.find(function(s){ return s[0] === r.state; }) || [])[1];
+  var q = $id('pick-search').value.trim().toLowerCase();
+  var list = _people.filter(function(x) {
+    if (used[x.phone]) return false;
+    if ($id('pick-trade').checked && r.trade && x.trades.indexOf(r.trade) === -1) return false;
+    if ($id('pick-state').checked && stateName && x.state !== stateName) return false;
+    return !q || (x.name + ' ' + x.phone).toLowerCase().indexOf(q) !== -1;
+  });
+  $id('pick-list').innerHTML = list.slice(0, 50).map(function(x) {
+    var trades = x.trades.map(function(k){ return TRADE_LABELS[k] ? TRADE_LABELS[k].en : k; }).join(', ');
+    return '<div data-phone="' + e(x.phone) + '" style="display:flex;gap:10px;align-items:center;font-size:12px;padding:4px 0">' +
+      '<button class="btn-save" onclick="addPerson(this)">+ Add</button><strong>' + e(x.name) + '</strong>' +
+      '<span style="color:var(--c-muted)">' + e([trades, x.state, x.source + (x.share ? '' : ' · sharing not confirmed')].filter(Boolean).join(' · ')) + '</span></div>';
+  }).join('') || '<div style="font-size:12px;color:var(--c-muted)">No one matches. Untick the filters or add by phone below.</div>';
+}
+
+function newPlacement(phone, stage) {
+  var x = _people.find(function(y){ return y.phone === phone; });
+  return { request_id: _reqId, phone: phone, worker_name: x ? x.name : '', source: x ? x.source : 'manual',
+           share_ok: x ? x.share : false, stage: stage, fee: currentRequest().fee_amount };
+}
+
+async function insertPlacements(rows) {
+  // ignoreDuplicates keeps the stage and notes of people already on the list
+  var res = await getSupabase().from('placements').upsert(rows, { onConflict: 'request_id,phone', ignoreDuplicates: true }).select();
+  if (res.error) { plMessage('Not added: ' + res.error.message, true); return; }
+  _places = _places.concat(res.data);
+  plMessage('✓ ' + res.data.length + ' added' + (rows.length > res.data.length ? ', ' + (rows.length - res.data.length) + ' already on the list' : ''));
+  renderRequests();
+}
+
+function addPerson(el) { return insertPlacements([newPlacement(el.closest('div').dataset.phone, 'candidate')]); }
+
+// any text holding phone numbers, e.g. rows pasted from the job form's response sheet
+function phonesIn(text) {
+  text = text.replace(/\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}\/\d{1,2}\/\d{1,2}/g, '|');   // dates are not phones
+  var found = (text.match(/\+?\(?\d[\d ().-]{8,}\d/g) || []).map(function(s){ return s.replace(/\D/g, ''); })
+    .filter(function(d){ return d.length === 10 || (d.length === 11 && d[0] === '1'); }).map(normalizePhone);
+  return Array.from(new Set(found));
+}
+
+async function addByPhone() {
+  var phones = phonesIn($id('pl-paste').value);
+  if (!phones.length) { plMessage('No phone numbers found.', true); return; }
+  await insertPlacements(phones.map(function(p){ return newPlacement(p, 'applied'); }));
+  $id('pl-paste').value = '';
+}
+
+async function savePlacement(el, field) {
+  var p = _places.find(function(x){ return x.id === rowId(el); });
+  var change = {};
+  change[field] = field === 'share_ok' ? el.checked : (el.value === '' && field !== 'notes' ? null : el.value);
+  if (field === 'stage') {
+    var r = currentRequest();
+    if (['sent','interview'].indexOf(el.value) !== -1 && !(p.share_ok && r.agreement_signed) &&
+        !confirm((p.share_ok ? 'The fee agreement with this company is not signed yet.' : 'This person has not confirmed their details may be shared.') + ' Continue anyway?')) {
+      el.value = p.stage; return;
+    }
+    if (el.value === 'started' && !p.start_date) {
+      var d = new Date();   // local date, editable in the Start column
+      change.start_date = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    }
+  }
+  var res = await getSupabase().from('placements').update(change).eq('id', p.id);
+  if (res.error) { plMessage('Not saved: ' + res.error.message, true); return; }
+  Object.assign(p, change);
+  plMessage('✓ Saved');
+  renderRequests();
+}
+
+async function removePlacement(el) {
+  var p = _places.find(function(x){ return x.id === rowId(el); });
+  if (!confirm('Remove ' + (p.worker_name || p.phone) + ' from this request?' + (['started','invoiced','paid'].indexOf(p.stage) !== -1 ? '\nThe fee record will be lost.' : ''))) return;
+  var res = await getSupabase().from('placements').delete().eq('id', p.id);
+  if (res.error) { plMessage('Not removed: ' + res.error.message, true); return; }
+  _places = _places.filter(function(x){ return x.id !== p.id; });
+  renderRequests();
+}
+
+// list for the company: only people who may be shared; no work authorization or notes
+function shareCSV(places) {
+  var cell = function(v) {
+    v = String(v == null ? '' : v);
+    if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;   // keep spreadsheets from running typed formulas
+    return '"' + v.replace(/"/g, '""') + '"';
+  };
+  var rows = [['Name','Phone','Trades','State','Years of experience','English','Own transportation','Certifications']];
+  places.forEach(function(p) {
+    var x = _people.find(function(y){ return y.phone === p.phone; }) || {};
+    var l = x.lead || {};
+    rows.push([p.worker_name, p.phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3'),
+      (x.trades || []).map(function(k){ return TRADE_LABELS[k] ? TRADE_LABELS[k].en : k; }).join(', '),
+      x.state, l.years, l.english, l.transport, l.certs]);
+  });
+  return rows.map(function(r){ return r.map(cell).join(','); }).join('\r\n');
+}
+
+function exportShareList() {
+  var r = currentRequest();
+  var list = _places.filter(function(p){ return p.request_id === r.id && p.share_ok && p.stage !== 'rejected'; });
+  if (!list.length) { plMessage('Nobody on this list is marked "OK to share".', true); return; }
+  if (!r.agreement_signed && !confirm('The fee agreement with ' + r.company_name + ' is not signed yet. Download their contact list anyway?')) return;
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + shareCSV(list)], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'candidates-' + r.company_name.replace(/[^\w가-힣-]+/g, '_') + '.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  plMessage('✓ ' + list.length + ' people downloaded. Set their stage to "Sent to company" after you send it.');
+}
