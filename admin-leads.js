@@ -76,6 +76,17 @@ function csvToLeads(text) {
   return { leads: Object.values(byPhone), skipped: skipped, duplicates: duplicates };
 }
 
+// wa.me link with the sign-up invitation in the applicant's language (the admin still presses Send)
+function inviteLink(lead) {
+  var url = 'https://amigosnearme.com/register.html?type=staffing';
+  var first = (lead.full_name || '').trim().split(/\s+/)[0] || '';
+  var es = 'Hola ' + first + ', somos AmigosNearMe. Gracias por llenar nuestro formulario. Si quieres que las empresas vean tu perfil, regístrate gratis aquí: ' + url;
+  var en = 'Hi ' + first + ', this is AmigosNearMe. Thank you for filling out our form. If you want employers to see your profile, register free here: ' + url;
+  var lang = (lead.pref_lang || '').toLowerCase();
+  var text = lang.indexOf('english') === 0 ? en : lang.indexOf('espa') === 0 ? es : es + '\n\n' + en;
+  return 'https://wa.me/' + lead.phone.replace(/\D/g, '') + '?text=' + encodeURIComponent(text);
+}
+
 function leadMessage(text, isError) {
   var el = document.getElementById('lead-msg');
   el.textContent = text;
@@ -134,7 +145,9 @@ function renderLeads() {
     var options = Object.keys(LEAD_STATUSES).map(function(k){ return '<option value="' + k + '"' + (l.status === k ? ' selected' : '') + '>' + LEAD_STATUSES[k] + '</option>'; }).join('');
     return '<tr data-phone="' + e(l.phone) + '">' +
       td + '<strong>' + e(l.full_name) + '</strong><details><summary style="cursor:pointer;color:var(--c-muted)">Details</summary>' + details + '</details></td>' +
-      td + '<a href="https://wa.me/' + l.phone.replace(/\D/g, '') + '" target="_blank" rel="noopener">' + e(l.phone) + '</a></td>' +
+      td + '<a href="https://wa.me/' + l.phone.replace(/\D/g, '') + '" target="_blank" rel="noopener">' + e(l.phone) + '</a>' +
+      // only people who agreed to WhatsApp messages get an invite button
+      (l.consent_msg ? '<div style="margin-top:4px"><a class="btn-save" style="display:inline-block;text-decoration:none;background:var(--c-green-light);color:var(--c-green)" href="' + inviteLink(l) + '" target="_blank" rel="noopener">✉️ Invite to register</a></div>' : '') + '</td>' +
       td + e(l.state) + '</td>' +
       td + e(l.main_trade) + (l.other_trade && !/ninguno|none/i.test(l.other_trade) ? '<div style="color:var(--c-muted)">+ ' + e(l.other_trade) + '</div>' : '') + '</td>' +
       td + e(l.years) + '</td>' + td + e(l.english) + '</td>' + td + e(l.pay) + '</td>' + td + e(l.start_when) + '</td>' +
