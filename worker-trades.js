@@ -75,6 +75,20 @@ function tradeLabel(value, isEn) {
   return l ? l[isEn ? 'en' : 'es'] : value;
 }
 
+// A worker's trade keys, including free-text entries that exactly name a trade
+function workerTradeKeys(w) {
+  var keys = (w.staffing_types || []).map(tradeKey);
+  (w.staffing_type_other || '').split(',').forEach(function(text) {
+    var t = text.trim().toLowerCase();
+    if (!t) return;
+    TRADE_KEYS.forEach(function(k) {
+      var l = TRADE_LABELS[k];
+      if ((k === t || l.en.toLowerCase() === t || l.es.toLowerCase() === t) && keys.indexOf(k) === -1) keys.push(k);
+    });
+  });
+  return keys;
+}
+
 function tradeHeading(g) {
   return '<div style="grid-column:1/-1;width:100%;font-size:11px;font-weight:600;color:var(--c-muted);text-transform:uppercase;margin-top:6px">' +
     '<span data-es>' + g.es + '</span><span data-en>' + g.en + '</span></div>';

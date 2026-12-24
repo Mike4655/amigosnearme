@@ -216,7 +216,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-client.js?v=2"></script>
 <script src="us-states.js?v=2"></script>
-<script src="worker-trades.js?v=1"></script>
+<script src="worker-trades.js?v=2"></script>
 <script src="job-config.js?v=2"></script>
 </head>
 <body>
@@ -1074,7 +1074,7 @@
           <div style="font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--c-blue);text-transform:uppercase;margin-bottom:12px">🇺🇸 English</div>
           <div style="margin-bottom:10px">
             <label style="font-size:12px;font-weight:500;color:var(--c-muted);display:block;margin-bottom:4px">Title *</label>
-            <input id="job-title" type="text" placeholder="e.g. Kitchen Helper Needed" style="width:100%;padding:9px 12px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font-body);background:var(--c-surface);color:var(--c-text);outline:none">
+            <input id="job-title" type="text" placeholder="e.g. Pipe Fitters Needed" style="width:100%;padding:9px 12px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font-body);background:var(--c-surface);color:var(--c-text);outline:none">
           </div>
           <div style="margin-bottom:10px">
             <label style="font-size:12px;font-weight:500;color:var(--c-muted);display:block;margin-bottom:4px">Requirements</label>
@@ -3407,7 +3407,7 @@ async function loadWorkers() {
       var profToggleStyle = profVisible
         ? 'background:#fef3c7;color:#92400e'
         : 'background:var(--c-green-light);color:var(--c-green)';
-      return '<tr data-wkrstatus="'+escHtml(status)+'" data-wkrverify="'+(w.verified?'verified':'unverified')+'" data-wkrname="'+escHtml(name.toLowerCase())+'" data-bizid="'+escHtml(w.id)+'" data-trades="'+escHtml(tradeKeys.join(' '))+'" data-tradetext="'+escHtml(tradeText.toLowerCase())+'" data-state="'+escHtml(wState)+'" data-bizname="'+escHtml(name)+'" data-loginemail="'+escHtml(loginEmail)+'" data-preflang="'+escHtml(w.preferred_lang||'es')+'" data-profvisible="'+(profVisible?'visible':'hidden')+'">'
+      return '<tr data-wkrstatus="'+escHtml(status)+'" data-wkrverify="'+(w.verified?'verified':'unverified')+'" data-wkrname="'+escHtml(name.toLowerCase())+'" data-bizid="'+escHtml(w.id)+'" data-trades="'+escHtml(workerTradeKeys(w).join(' '))+'" data-tradetext="'+escHtml(tradeText.toLowerCase())+'" data-state="'+escHtml(wState)+'" data-bizname="'+escHtml(name)+'" data-loginemail="'+escHtml(loginEmail)+'" data-preflang="'+escHtml(w.preferred_lang||'es')+'" data-profvisible="'+(profVisible?'visible':'hidden')+'">'
         + '<td><div class="biz-cell">'+thumbHtml
         + '<div><div class="biz-name">'+escHtml(name)+'</div></div></div></td>'
         + '<td style="font-size:12px;color:var(--c-muted)">'+escHtml(tradeText)+'</td>'
@@ -3588,9 +3588,9 @@ async function loadJobs() {
     .from('jobs')
     .select('*')
     .order('created_at', { ascending: false });
-  if (error || !data) { tbody.innerHTML = '<tr><td colspan="9" style="padding:20px;color:var(--c-muted)">Error loading jobs.</td></tr>'; return; }
+  if (error || !data) { tbody.innerHTML = '<tr><td colspan="10" style="padding:20px;color:var(--c-muted)">Error loading jobs.</td></tr>'; return; }
   _jobsList = data;
-  if (!data.length) { tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--c-muted);padding:20px">No job postings yet.</td></tr>'; return; }
+  if (!data.length) { tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--c-muted);padding:20px">No job postings yet.</td></tr>'; return; }
   tbody.innerHTML = '';
   data.forEach(function(j) {
     var tr = document.createElement('tr');

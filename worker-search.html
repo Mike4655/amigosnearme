@@ -276,7 +276,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="us-states.js?v=1"></script>
-<script src="worker-trades.js?v=1"></script>
+<script src="worker-trades.js?v=2"></script>
 <script src="supabase-client.js?v=2"></script>
 <script>
 buildTradeFilter('filter-cat');
@@ -382,8 +382,7 @@ function applyFiltersAndRender(forceQ) {
 
   var filtered = allResults.filter(function(w) {
     if (cats.length > 0) {
-      var wTypes = w.staffing_types || [];
-      if (!cats.some(function(c){ return wTypes.some(function(t){ return tradeKey(t)===c; }); })) return false;
+      if (!cats.some(function(c){ return workerTradeKeys(w).indexOf(c) !== -1; })) return false;
     }
     var state = document.getElementById('filter-state').value;
     if (state && (stateInArea(w.service_area) || 'Georgia') !== state) return false;
@@ -528,7 +527,7 @@ function changePage(p) {
 
 function updateCategoryCounts() {
   TRADE_KEYS.forEach(function(val) {
-    var count = allResults.filter(function(w){ return (w.staffing_types||[]).some(function(t){ return tradeKey(t)===val; }); }).length;
+    var count = allResults.filter(function(w){ return workerTradeKeys(w).indexOf(val) !== -1; }).length;
     var inp = document.querySelector('#filter-cat input[value="'+val+'"]');
     var countEl = inp && inp.closest('label').querySelector('.filter-count');
     if (countEl) countEl.textContent = count || '';
