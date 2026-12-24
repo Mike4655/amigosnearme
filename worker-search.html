@@ -109,7 +109,7 @@
     <div class="search-input-wrap">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
       <input class="search-input" id="main-search" type="text"
-        placeholder="Type a skill (e.g. kitchen, moving) or area (e.g. Gwinnett, Atlanta)"
+        placeholder="Type a skill (e.g. construction, warehouse), city or state"
         onkeydown="if(event.key==='Enter') applySearch()">
     </div>
     <button class="search-go" onclick="applySearch()" id="btn-search">
@@ -151,6 +151,7 @@
         <span data-es>Área</span><span data-en>Area</span>
         <span class="filter-clear" onclick="clearFilter('area')"><span data-es>Limpiar</span><span data-en>Clear</span></span>
       </div>
+      <select id="filter-state" onchange="onStateFilter()" style="width:100%;padding:8px 10px;margin-bottom:8px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;background:var(--c-bg);color:var(--c-text)"></select>
       <div class="filter-group" id="filter-area">
         <div class="acc-header" onclick="toggleAcc('acc-fulton')"><span>Atlanta (Fulton)</span><span class="acc-arrow" id="arr-fulton">▸</span></div>
         <div class="acc-body" id="acc-fulton">
@@ -283,6 +284,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="us-states.js?v=1"></script>
 <script src="supabase-client.js?v=2"></script>
 <script>
 var allResults = [];
@@ -310,8 +312,8 @@ function setLang(lang) {
   setText('sort-newest',      'Más nuevos',   'Newest');
   var si = document.getElementById('main-search');
   if (si) si.placeholder = en
-    ? 'Type a skill (e.g. kitchen, moving) or area (e.g. Gwinnett, Atlanta)'
-    : 'Escribe una habilidad (ej. cocina, mudanza) o área (ej. Gwinnett, Atlanta)';
+    ? 'Type a skill (e.g. construction, warehouse), city or state'
+    : 'Escribe una habilidad (ej. construcción, almacén), ciudad o estado';
   try { localStorage.setItem('anm-lang', lang); } catch(e) {}
   if (allResults.length) renderPage(filteredRef);
 }
@@ -349,6 +351,15 @@ function getActiveLangs() {
 }
 
 function filterChange() { applyFiltersAndRender(); }
+function onStateFilter() {
+  var state = document.getElementById('filter-state').value;
+  var cities = document.getElementById('filter-area');
+  var showCities = !state || state === 'Georgia';
+  cities.style.display = showCities ? '' : 'none';
+  if (!showCities) cities.querySelectorAll('input:checked').forEach(function(i){ i.checked = false; });
+  filterChange();
+}
+fillStateOptions(document.getElementById('filter-state'), 'Todos los estados / All states');
 function sortChange(val) { currentSort = val; applyFiltersAndRender(); }
 
 function sortResults(arr) {
@@ -383,6 +394,8 @@ function applyFiltersAndRender(forceQ) {
       var wTypes = w.staffing_types || [];
       if (!cats.some(function(c){ return wTypes.some(function(t){ return t===c || t.replace(/_/g,'')===c.replace(/_/g,''); }); })) return false;
     }
+    var state = document.getElementById('filter-state').value;
+    if (state && (stateInArea(w.service_area) || 'Georgia') !== state) return false;
     if (areas.length > 0) {
       var wArea = (w.service_area || '').toLowerCase();
       if (!areas.some(function(a){ return wArea.includes(a) || wArea.includes(a.replace(/_/g,' ')); })) return false;

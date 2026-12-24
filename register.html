@@ -1090,10 +1090,10 @@ if (new URLSearchParams(window.location.search).get('type') === 'staffing') docu
         <div class="form-card-title"><span>📍</span> <span data-es>Áreas de servicio</span><span data-en>Service areas</span> <span class="req"> *</span></div>
         <div class="field-row" style="margin-bottom:0">
           <div id="worker-service-area-grid" style="border:0.5px solid var(--c-border);border-radius:var(--radius-md);padding:14px;background:var(--c-bg);display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;max-height:260px;overflow-y:auto"></div>
-          <div class="field-error" id="err-worker-area" data-es-text="Selecciona al menos un área de servicio o escribe tu área." data-en-text="Select at least one service area or type your area.">Selecciona al menos un área de servicio o escribe tu área.</div>
+          <div class="field-error" id="err-worker-area" data-es-text="Selecciona tu estado." data-en-text="Select your state.">Selecciona tu estado.</div>
           <div style="margin-top:8px">
-            <div style="font-size:11px;font-weight:600;color:var(--c-hint);letter-spacing:.04em;text-transform:uppercase;margin-bottom:5px" data-es>Otra área</div>
-            <div style="font-size:11px;font-weight:600;color:var(--c-hint);letter-spacing:.04em;text-transform:uppercase;margin-bottom:5px" data-en>Other area</div>
+            <div style="font-size:11px;font-weight:600;color:var(--c-hint);letter-spacing:.04em;text-transform:uppercase;margin-bottom:5px" data-es>Ciudad (opcional)</div>
+            <div style="font-size:11px;font-weight:600;color:var(--c-hint);letter-spacing:.04em;text-transform:uppercase;margin-bottom:5px" data-en>City (optional)</div>
             <input type="text" id="f-worker-area-other" placeholder="e.g. Gainesville, FL · Any area in GA" style="width:100%;padding:7px 10px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;background:var(--c-bg);color:var(--c-text)">
           </div>
         </div>
@@ -1390,6 +1390,7 @@ if (new URLSearchParams(window.location.search).get('type') === 'staffing') docu
 
 <!-- Supabase JS v2 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="us-states.js?v=1"></script>
 <script src="supabase-client.js?v=2"></script>
 <script src="https://js.braintreegateway.com/web/dropin/1.43.0/js/dropin.min.js"></script>
 <script>
@@ -1786,6 +1787,8 @@ async function goSuccess(isZelle, isAch) {
   });
   var areaOtherVal = ((document.getElementById(isWorkerReg ? 'f-worker-area-other' : 'f-area-other') || {}).value || '').trim();
   if (areaOtherVal) serviceAreas.push(areaOtherVal);
+  var stateVal = isWorkerReg ? ((document.getElementById('f-worker-state') || {}).value || '') : '';
+  if (stateVal) serviceAreas.push(stateVal);
   var serviceArea = serviceAreas.join(', ');
   var languages = [];
   document.querySelectorAll('.lang-toggles .lang-toggle').forEach(function(label) {
@@ -2342,6 +2345,7 @@ function buildWorkerServiceAreaGrid() {
   var source = document.getElementById('service-area-grid');
   if (!source) return;
   target.innerHTML = source.innerHTML;
+  mountStateSelect('f-worker-state', 'worker-service-area-grid', 'f-worker-area-other', function(){ hideError('err-worker-area'); });
   // Remove the "Otra área" section — it's rendered separately below the grid
   target.querySelectorAll('div[style*="grid-column:1/-1"]').forEach(function(el) {
     var text = el.textContent.trim().toLowerCase();
@@ -3098,10 +3102,8 @@ function validateStep4() {
       hideError('err-transport');
     }
 
-    // Service area: at least 1 checked or typed
-    var workerAreaChecked = document.querySelectorAll('#worker-service-area-grid input[type=checkbox]:checked').length;
-    var workerAreaOther = (document.getElementById('f-worker-area-other') || {}).value || '';
-    if (workerAreaChecked === 0 && workerAreaOther.trim() === '') {
+    // State is required; city is optional
+    if (!((document.getElementById('f-worker-state') || {}).value)) {
       showError('err-worker-area');
       valid = false;
     } else {

@@ -451,6 +451,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="us-states.js?v=1"></script>
 <script src="supabase-client.js?v=2"></script>
 <script>
 var CAT_LABELS_ES = { staffing:'👷 Personal / Mano de Obra',landscaping:'🌿 Landscaping', cleaning:'🧹 Limpieza', construction:'🏗️ Construcción', painting:'🪟 Pintura', moving:'📦 Mudanzas', plumbing:'🔧 Plomería', electrical:'⚡ Electricidad', tree_removal:'🌳 Árboles', food:'🍽️ Comida', auto:'🚗 Autos', translation:'🗣️ Traducción', real_estate:'🏠 Bienes Raíces' };
@@ -648,7 +649,7 @@ function renderWorker(w) {
     detHtml += '<div class="info-row">💳 <strong>'+(isEn?'Payment':'Pago')+':</strong> '+pLabels+'</div>';
   }
   if (w.service_area) {
-    detHtml += '<div class="info-row">📍 <strong>'+(isEn?'Work area':'Área de trabajo')+':</strong> <span class="info-val">'+w.service_area+'</span></div>';
+    detHtml += '<div class="info-row">📍 <strong>'+(isEn?'Work area':'Área de trabajo')+':</strong> <span class="info-val">'+areaTokens(w.service_area).join(', ')+'</span></div>';
   }
   if (w.desired_pay) {
     detHtml += '<div class="info-row">💰 <strong>'+(isEn?'Desired pay':'Salario deseado')+':</strong> <span class="info-val">$'+w.desired_pay+' '+(isEn?'/ hr':'/ hora')+'</span></div>';
@@ -798,11 +799,15 @@ function renderContactArea(type, credits, w) {
       'marietta','smyrna','kennesaw','acworth','duluth','norcross','lawrenceville','buford','suwanee','lilburn','snellville',
       'cumming','canton','woodstock','gainesville','winder','jefferson','commerce'];
     var otherAreas = [];
+    mountStateSelect('wp-state', 'wp-area-grid', 'wp-area-other', function(){ document.getElementById('wp-state').classList.remove('wp-section-error'); });
+    // Records without a stored state predate the field and are all in Georgia
+    var savedState = stateInArea(w.service_area) || (areaValues.length ? 'Georgia' : '');
+    setStateSelect('wp-state', 'wp-area-grid', savedState);
     document.querySelectorAll('#wp-area-grid input[type="checkbox"]').forEach(function(cb) {
-      cb.checked = areaValues.includes(cb.value);
+      cb.checked = savedState === 'Georgia' && areaValues.includes(cb.value);
     });
     areaValues.forEach(function(v) {
-      if (!knownAreas.includes(v)) otherAreas.push(v);
+      if (!knownAreas.includes(v) && v !== stateInArea(w.service_area)) otherAreas.push(v);
     });
     document.getElementById('wp-area-other').value = otherAreas.join(', ');
 
@@ -1561,6 +1566,8 @@ async function saveWorkerProfile() {
     document.querySelectorAll('#wp-area-grid input[type="checkbox"]:checked').forEach(function(cb){ checkedAreas.push(cb.value); });
     var otherText = (document.getElementById('wp-area-other').value || '').trim();
     if (otherText) otherText.split(',').map(function(s){ return s.trim(); }).filter(Boolean).forEach(function(v){ checkedAreas.push(v); });
+    var stateVal = (document.getElementById('wp-state') || {}).value || '';
+    if (stateVal) checkedAreas.push(stateVal);
     var serviceArea = checkedAreas.join(',');
 
     var desiredPay = (document.getElementById('wp-desired-pay').value || '').trim() || null;
@@ -1583,8 +1590,7 @@ async function saveWorkerProfile() {
         .some(function(t){ var el=document.getElementById('wp-type-'+t); return el && el.checked; });
       var typeOtherChk = document.getElementById('wp-type-other') ? (document.getElementById('wp-type-other').value || '').trim() : '';
       var availChk = ['wp-avail-day','wp-avail-week','wp-avail-perm'].some(function(id){ var el=document.getElementById(id); return el && el.checked; });
-      var areaChk = document.querySelectorAll('#wp-area-grid input[type="checkbox"]:checked').length > 0
-                    || (document.getElementById('wp-area-other') && (document.getElementById('wp-area-other').value || '').trim());
+      var areaChk = !!stateVal;
       var waChkEl = document.querySelector('input[name="wp_work_auth"]:checked');
 
       var transChk = ['wp-trans-own-vehicle','wp-trans-motorcycle','wp-trans-public-transit','wp-trans-need-ride'].some(function(id){ var el=document.getElementById(id); return el && el.checked; });
@@ -1593,7 +1599,7 @@ async function saveWorkerProfile() {
       if (!descEsChk && !descEnChk) missingFields.push(isEn ? 'Profile description (at least ES or EN)' : 'Descripción del perfil (al menos ES o EN)');
       if (!typesChk && !typeOtherChk) missingFields.push(isEn ? 'Work type (at least one)' : 'Tipo de trabajo (al menos uno)');
       if (!availChk) missingFields.push(isEn ? 'Hiring availability' : 'Disponibilidad de contratación');
-      if (!areaChk) missingFields.push(isEn ? 'Service area (at least one)' : 'Área de servicio (al menos una)');
+      if (!areaChk) missingFields.push(isEn ? 'State' : 'Estado');
       if (!waChkEl) missingFields.push(isEn ? 'Work authorization' : 'Autorización de trabajo');
       if (!transChk) missingFields.push(isEn ? 'Transportation (at least one)' : 'Transporte (al menos uno)');
       if (!expChk) missingFields.push(isEn ? 'Work experience (at least 1)' : 'Experiencia laboral (al menos 1)');
@@ -1606,7 +1612,7 @@ async function saveWorkerProfile() {
       if (!descEsChk && !descEnChk) { var el=document.getElementById('wp-desc-wrap'); if(el) el.classList.add('wp-section-error'); }
       if (!typesChk && !typeOtherChk) { var el=document.getElementById('wp-types-wrap'); if(el) el.classList.add('wp-section-error'); }
       if (!availChk) { var el=document.getElementById('wp-avail-grid'); if(el) el.classList.add('wp-section-error'); }
-      if (!areaChk)  { var el=document.getElementById('wp-area-grid');  if(el) el.classList.add('wp-section-error'); }
+      var stateEl = document.getElementById('wp-state'); if (stateEl) stateEl.classList.toggle('wp-section-error', !areaChk);
       if (!waChkEl)  { var el=document.getElementById('wp-work-auth-group'); if(el) el.classList.add('wp-section-error'); }
       if (!transChk) { var el=document.getElementById('wp-trans-group'); if(el) el.classList.add('wp-section-error'); }
       if (!expChk)   { var el=document.getElementById('wp-exp-wrap');   if(el) el.classList.add('wp-section-error'); }
