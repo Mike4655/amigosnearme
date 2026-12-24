@@ -4,7 +4,7 @@
 var REQ_STATUSES = { open: 'Open', filled: 'Filled', closed: 'Closed' };
 var STAGES = { candidate: 'Candidate', applied: 'Applied', sent: 'Sent to company', interview: 'Interview',
                started: 'Started work', invoiced: 'Invoiced', paid: 'Paid', rejected: 'Rejected' };
-var REQ_FIELDS = ['company_name','contact_name','contact_phone','contact_email','trade','headcount','pay','housing','state','city','start_date','fee_amount','form_url','status','notes'];
+var REQ_FIELDS = ['company_name','contact_name','contact_phone','contact_email','trade','headcount','pay_rate','housing_provided','daily_allowance','state','city','start_date','end_date','fee_helper','fee_expert','form_url','status','notes'];
 var _reqs = [], _places = [], _people = [], _reqId = null, _editId = null;
 
 function $id(id) { return document.getElementById(id); }
@@ -75,8 +75,10 @@ function renderRequests() {
       td + '<strong>' + e(r.company_name) + '</strong><div style="color:var(--c-muted)">' + e(r.contact_name) + ' ' + e(r.contact_phone) + '</div></td>' +
       td + e(r.trade && TRADE_LABELS[r.trade] ? TRADE_LABELS[r.trade].en : r.trade) + ' × ' + e(r.headcount || '?') +
         '<div style="color:var(--c-muted)">' + e([r.city, r.state].filter(Boolean).join(', ')) + '</div></td>' +
-      td + e(r.pay) + '<div style="color:var(--c-muted)">' + e(r.housing) + '</div></td>' +
-      td + e(r.start_date) + '</td>' + td + (r.fee_amount == null ? '—' : money(r.fee_amount)) + '</td>' +
+      td + (r.pay_rate == null ? '—' : money(r.pay_rate) + '/hr') + '<div style="color:var(--c-muted)">Housing: ' +
+        (r.housing_provided == null ? '—' : r.housing_provided ? 'Y' : 'N') + ' · Allowance: ' + (r.daily_allowance == null ? '—' : money(r.daily_allowance) + '/day') + '</div></td>' +
+      td + e(r.start_date || '—') + '<div style="color:var(--c-muted)">to ' + e(r.end_date || '—') + '</div></td>' +
+      td + 'Helper ' + (r.fee_helper == null ? '—' : money(r.fee_helper)) + '<br>Expert ' + (r.fee_expert == null ? '—' : money(r.fee_expert)) + '</td>' +
       td + (r.agreement_signed ? '✅ Signed' : '⚠️ Not signed') + '</td>' +
       td + s.total + ' / ' + s.sent + ' / ' + s.started + '</td>' +
       td + money(s.due) + ' / ' + money(s.paid) + '</td>' + td + e(REQ_STATUSES[r.status]) + '</td>' +
@@ -85,6 +87,11 @@ function renderRequests() {
         '<button class="btn-suspend" onclick="deleteRequest(this)">Delete</button></td></tr>';
   }).join('') || '<tr><td colspan="10" style="text-align:center;color:var(--c-muted);padding:20px">No requests yet.</td></tr>';
   renderCandidates();
+}
+
+function levelFee(r, level) {
+  var fee = level === 'helper' ? r.fee_helper : level === 'expert' ? r.fee_expert : null;
+  return fee == null ? null : fee;
 }
 
 function rowId(el) { return el.closest('tr').dataset.id; }
@@ -108,6 +115,8 @@ function editRequest(el) {
 async function saveRequest() {
   var data = {};
   REQ_FIELDS.forEach(function(f){ data[f] = $id('req-' + f).value.trim() || null; });
+  if (data.housing_provided) data.housing_provided = data.housing_provided === 'true';
+  if (data.start_date && data.end_date && data.end_date < data.start_date) { plMessage('Finish date is before the start date.', true); return; }
   data.agreement_signed = $id('req-agreement').checked;
   if (!data.company_name) { plMessage('Company name is required.', true); return; }
   var sb = getSupabase().from('staff_requests');
@@ -153,11 +162,13 @@ function renderCandidates() {
       td + '<a href="https://wa.me/' + p.phone.replace(/\D/g, '') + '" target="_blank" rel="noopener">' + e(p.phone) + '</a></td>' +
       td + '<label><input type="checkbox"' + (p.share_ok ? ' checked' : '') + ' onchange="savePlacement(this, \'share_ok\')"> OK to share</label></td>' +
       td + '<select class="filter-select" onchange="savePlacement(this, \'stage\')">' + options + '</select></td>' +
+      td + '<select class="filter-select" onchange="savePlacement(this, \'level\')"><option value="">Level…</option>' +
+        '<option value="helper"' + (p.level === 'helper' ? ' selected' : '') + '>Helper</option><option value="expert"' + (p.level === 'expert' ? ' selected' : '') + '>Expert</option></select></td>' +
       td + '<input type="date" class="search-input" style="min-width:130px" value="' + e(p.start_date) + '" onchange="savePlacement(this, \'start_date\')"></td>' +
       td + '<input type="number" min="0" class="search-input" style="min-width:90px;width:90px" value="' + e(p.fee) + '" onchange="savePlacement(this, \'fee\')"></td>' +
       td + '<input class="search-input" style="min-width:150px" value="' + e(p.notes) + '" onchange="savePlacement(this, \'notes\')"></td>' +
       td + '<button class="btn-suspend" onclick="removePlacement(this)">Remove</button></td></tr>';
-  }).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--c-muted);padding:20px">No candidates yet.</td></tr>';
+  }).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--c-muted);padding:20px">No candidates yet.</td></tr>';
   renderPicker();
 }
 
@@ -186,7 +197,7 @@ function renderPicker() {
 function newPlacement(phone, stage) {
   var x = _people.find(function(y){ return y.phone === phone; });
   return { request_id: _reqId, phone: phone, worker_name: x ? x.name : '', source: x ? x.source : 'manual',
-           share_ok: x ? x.share : false, stage: stage, fee: currentRequest().fee_amount };
+           share_ok: x ? x.share : false, stage: stage };
 }
 
 async function insertPlacements(rows) {
@@ -219,8 +230,14 @@ async function savePlacement(el, field) {
   var p = _places.find(function(x){ return x.id === rowId(el); });
   var change = {};
   change[field] = field === 'share_ok' ? el.checked : (el.value === '' && field !== 'notes' ? null : el.value);
+  // the fee follows the level, except once it has been billed
+  if (field === 'level' && ['invoiced','paid'].indexOf(p.stage) === -1) change.fee = levelFee(currentRequest(), el.value);
   if (field === 'stage') {
     var r = currentRequest();
+    if (['started','invoiced','paid'].indexOf(el.value) !== -1 && p.fee == null) {
+      plMessage('Choose Helper or Expert (or type the fee) first.', true);
+      el.value = p.stage; return;
+    }
     if (['sent','interview'].indexOf(el.value) !== -1 && !(p.share_ok && r.agreement_signed) &&
         !confirm((p.share_ok ? 'The fee agreement with this company is not signed yet.' : 'This person has not confirmed their details may be shared.') + ' Continue anyway?')) {
       el.value = p.stage; return;

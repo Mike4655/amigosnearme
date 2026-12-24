@@ -219,7 +219,7 @@
 <script src="worker-trades.js?v=2"></script>
 <script src="job-config.js?v=2"></script>
 <script src="admin-leads.js?v=3"></script>
-<script src="admin-placements.js?v=1"></script>
+<script src="admin-placements.js?v=2"></script>
 </head>
 <body>
 
@@ -1057,13 +1057,16 @@
       <input class="search-input" style="min-width:150px" type="text" id="req-contact_phone" placeholder="Contact phone">
       <input class="search-input" style="min-width:150px" type="text" id="req-contact_email" placeholder="Contact email">
       <select class="filter-select" id="req-trade"></select>
-      <input class="search-input" style="min-width:150px" type="number" id="req-headcount" placeholder="Headcount">
-      <input class="search-input" style="min-width:150px" type="text" id="req-pay" placeholder="Pay (e.g. $25/hr)">
-      <input class="search-input" style="min-width:150px" type="text" id="req-housing" placeholder="Housing">
+      <input class="search-input" style="min-width:130px" type="number" id="req-headcount" placeholder="Headcount" min="0" step="0.01">
+      <label style="font-size:12px">PAY ($/HR) <input class="search-input" style="min-width:130px" type="number" id="req-pay_rate" placeholder="$ / hr" min="0" step="0.01"></label>
+      <label style="font-size:12px">HOUSING <select class="filter-select" id="req-housing_provided"><option value="">—</option><option value="true">Y</option><option value="false">N</option></select></label>
+      <label style="font-size:12px">DAILY ALLOWANCE ($/DAY) <input class="search-input" style="min-width:130px" type="number" id="req-daily_allowance" placeholder="$ / day" min="0" step="0.01"></label>
       <select class="filter-select" id="req-state"></select>
       <input class="search-input" style="min-width:150px" type="text" id="req-city" placeholder="City">
-      <label style="font-size:12px">Start <input class="search-input" style="min-width:130px" type="date" id="req-start_date"></label>
-      <input class="search-input" style="min-width:150px" type="number" id="req-fee_amount" placeholder="Fee per hire ($)">
+      <label style="font-size:12px">START DATE <input class="search-input" style="min-width:130px" type="date" id="req-start_date" placeholder=""></label>
+      <label style="font-size:12px">FINISH DATE <input class="search-input" style="min-width:130px" type="date" id="req-end_date" placeholder=""></label>
+      <label style="font-size:12px">FEE PER HIRE – HELPER ($) <input class="search-input" style="min-width:130px" type="number" id="req-fee_helper" placeholder="$" min="0" step="0.01"></label>
+      <label style="font-size:12px">FEE PER HIRE – EXPERT ($) <input class="search-input" style="min-width:130px" type="number" id="req-fee_expert" placeholder="$" min="0" step="0.01"></label>
       <input class="search-input" style="min-width:150px" type="text" id="req-form_url" placeholder="Application form link">
       <select class="filter-select" id="req-status"><option value="open">Open</option><option value="filled">Filled</option><option value="closed">Closed</option></select>
       <input class="search-input" style="min-width:150px" type="text" id="req-notes" placeholder="Notes">
@@ -1072,10 +1075,10 @@
       <button class="btn-save" onclick="clearRequestForm()">Clear</button>
     </div>
     <div id="pl-msg" style="font-size:13px;margin-bottom:8px"></div>
-    <div class="table-card" style="overflow:auto;max-height:360px"><table><thead><tr><th>Company</th><th>Need</th><th>Pay / Housing</th><th>Start</th><th>Fee</th><th>Agreement</th><th>Listed / Sent / Started</th><th>Due / Paid</th><th>Status</th><th></th></tr></thead><tbody id="req-table-body"></tbody></table></div>
+    <div class="table-card" style="overflow:auto;max-height:360px"><table><thead><tr><th>Company</th><th>Need</th><th>Pay / Housing / Allowance</th><th>Start – Finish</th><th>Fee per hire</th><th>Agreement</th><th>Listed / Sent / Started</th><th>Due / Paid</th><th>Status</th><th></th></tr></thead><tbody id="req-table-body"></tbody></table></div>
     <div id="pl-detail" style="display:none;margin-top:20px">
       <div class="toolbar"><strong id="pl-title"></strong><button class="btn-save" onclick="exportShareList()">⬇️ List for company (CSV)</button></div>
-      <div class="table-card" style="overflow:auto;max-height:420px"><table><thead><tr><th>Name</th><th>WhatsApp</th><th>Consent</th><th>Stage</th><th>Start</th><th>Fee ($)</th><th>Notes</th><th></th></tr></thead><tbody id="cand-table-body"></tbody></table></div>
+      <div class="table-card" style="overflow:auto;max-height:420px"><table><thead><tr><th>Name</th><th>WhatsApp</th><th>Consent</th><th>Stage</th><th>Level</th><th>Start</th><th>Fee ($)</th><th>Notes</th><th></th></tr></thead><tbody id="cand-table-body"></tbody></table></div>
       <div style="font-weight:600;margin:16px 0 6px">Add from Form Leads and registered workers</div>
       <div class="toolbar"><input class="search-input" id="pick-search" placeholder="Search name or phone" oninput="renderPicker()">
         <label style="font-size:12px"><input type="checkbox" id="pick-trade" onchange="renderPicker()"> Same trade only</label>
