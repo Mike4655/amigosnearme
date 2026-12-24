@@ -94,30 +94,10 @@
 <script src="supabase-client.js?v=2"></script>
 <script src="worker-trades.js?v=2"></script>
 <script src="job-config.js?v=2"></script>
+<script src="post-job.js?v=1"></script>
 <script>
 var _allJobs = [];
 var _activeFilter = 'all';
-
-async function handlePostJob() {
-  var sb = getSupabase();
-  var { data: { session } } = await sb.auth.getSession();
-  if (session) {
-    var { data: biz } = await sb.from('businesses').select('id,is_worker').eq('owner_id', session.user.id).maybeSingle();
-    if (biz && biz.is_worker === false) {
-      // Employer 계정 — 바로 이동
-      window.location.href = 'employer-job-post.html';
-    } else {
-      // Worker 계정 — 별도 Employer 계정 필요 안내
-      var en = document.body.classList.contains('en');
-      alert(en
-        ? 'Job postings are for employers only.\nPlease create a separate employer account with a different email address.'
-        : 'Las publicaciones de trabajo son solo para empleadores.\nPor favor crea una cuenta de empleador con un correo diferente.');
-    }
-  } else {
-    // 비로그인 — 로그인 페이지로 (로그인 후 job posting으로 복귀)
-    window.location.href = 'login.html?returnTo=' + encodeURIComponent('employer-job-post.html');
-  }
-}
 
 function isEn(){ return document.body.classList.contains('en'); }
 
