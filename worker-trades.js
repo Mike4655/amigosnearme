@@ -1,0 +1,120 @@
+// Worker trades — same list as the AmigosNearMe Google Form. Used by signup, profile edit, search and home.
+var TRADE_GROUPS = [
+  { es: 'Construcción', en: 'Construction', items: [
+    ['framing', 'Carpintería de estructura', 'Framing'],
+    ['finish_carpentry', 'Carpintería de acabados', 'Finish carpentry'],
+    ['concrete', 'Concreto', 'Concrete'],
+    ['masonry', 'Albañilería, bloques, ladrillo', 'Masonry'],
+    ['roofing', 'Techos', 'Roofing'],
+    ['siding', 'Revestimiento exterior', 'Siding'],
+    ['insulation', 'Aislamiento', 'Insulation'],
+    ['drywall', 'Tablaroca', 'Drywall'],
+    ['painting', 'Pintura', 'Painting'],
+    ['flooring_tile', 'Pisos y azulejo', 'Flooring and tile'],
+    ['acoustic_ceiling', 'Techo falso', 'Acoustic ceiling'],
+    ['grading_excavation', 'Excavación y movimiento de tierra', 'Grading and excavation'],
+    ['paving', 'Pavimento', 'Paving'],
+    ['demolition', 'Demolición', 'Demolition'],
+    ['electrical', 'Electricidad', 'Electrical'],
+    ['plumbing', 'Plomería', 'Plumbing'],
+    ['hvac', 'Aire acondicionado y ductos', 'HVAC and duct'],
+    ['welding', 'Soldadura', 'Welding'],
+    ['ironwork_rebar', 'Hierro estructural y varilla', 'Ironwork and rebar'],
+    ['scaffolding', 'Andamios', 'Scaffolding'],
+    ['construction_laborer', 'Ayudante de construcción', 'Construction laborer']
+  ]},
+  { es: 'Manufactura y almacén', en: 'Manufacturing & warehouse', items: [
+    ['helper', 'Ayudante', 'Helper'],
+    ['production_assembly', 'Línea de producción y ensamble', 'Production line and assembly'],
+    ['packaging', 'Empaque', 'Packaging'],
+    ['quality_inspector', 'Control de calidad', 'Quality inspector'],
+    ['food_processing', 'Procesamiento de pollo y alimentos', 'Poultry and food processing'],
+    ['warehouse_forklift', 'Almacén y montacargas', 'Warehouse and forklift'],
+    ['machine_operator', 'Operador de maquinaria', 'Machine operator'],
+    ['cnc_machinist', 'Maquinista CNC', 'CNC machinist'],
+    ['industrial_maintenance', 'Mantenimiento industrial', 'Industrial maintenance']
+  ]},
+  { es: 'Otros', en: 'Other', items: [
+    ['cleaning', 'Limpieza', 'Cleaning'],
+    ['landscaping', 'Jardinería', 'Landscaping']
+  ]}
+];
+
+var TRADE_LABELS = {};
+var TRADE_KEYS = [];
+TRADE_GROUPS.forEach(function(g) {
+  g.items.forEach(function(t) { TRADE_KEYS.push(t[0]); TRADE_LABELS[t[0]] = { es: t[1], en: t[2] }; });
+});
+
+// Values saved before this list existed
+var TRADE_ALIASES = {
+  construction: 'construction_laborer', construction_day_labor: 'construction_laborer',
+  commercial_cleaning: 'cleaning', commercial_cleaning_crews: 'cleaning'
+};
+var LEGACY_TRADE_LABELS = {
+  kitchen: { es: 'Cocina / Restaurante', en: 'Kitchen / Restaurant' },
+  kitchen_restaurant: { es: 'Cocina / Restaurante', en: 'Kitchen / Restaurant' },
+  moving: { es: 'Mudanzas / Carga', en: 'Moving / Loading' },
+  moving_loading: { es: 'Mudanzas / Carga', en: 'Moving / Loading' },
+  warehouse: { es: 'Producción / Almacén', en: 'Production / Warehouse' },
+  production_warehouse: { es: 'Producción / Almacén', en: 'Production / Warehouse' },
+  agriculture: { es: 'Trabajo agrícola', en: 'Agricultural work' },
+  agricultural_work: { es: 'Trabajo agrícola', en: 'Agricultural work' },
+  events: { es: 'Eventos / Estacionamiento', en: 'Events / Valet' },
+  events_parking: { es: 'Eventos / Estacionamiento', en: 'Events / Valet' },
+  events_valet_parking: { es: 'Eventos / Estacionamiento', en: 'Events / Valet' },
+  general: { es: 'Trabajo general', en: 'General labor' },
+  other_general_labor: { es: 'Trabajo general', en: 'General labor' },
+  other: { es: 'Trabajo general', en: 'General labor' }
+};
+
+function tradeKey(value) { return TRADE_ALIASES[value] || value; }
+
+function tradeLabel(value, isEn) {
+  var l = TRADE_LABELS[tradeKey(value)] || LEGACY_TRADE_LABELS[value];
+  return l ? l[isEn ? 'en' : 'es'] : value;
+}
+
+function tradeHeading(g) {
+  return '<div style="grid-column:1/-1;width:100%;font-size:11px;font-weight:600;color:var(--c-muted);text-transform:uppercase;margin-top:6px">' +
+    '<span data-es>' + g.es + '</span><span data-en>' + g.en + '</span></div>';
+}
+
+// Signup: clickable chips
+function buildTradeChips(gridId, onClickName) {
+  var grid = document.getElementById(gridId);
+  if (!grid) return;
+  grid.innerHTML = TRADE_GROUPS.map(function(g) {
+    return tradeHeading(g) + g.items.map(function(t) {
+      return '<div class="cat-chip" data-key="' + t[0] + '" onclick="' + onClickName + '(this)">' +
+        '<span data-es>' + t[1] + '</span><span data-en>' + t[2] + '</span></div>';
+    }).join('');
+  }).join('');
+}
+
+// Profile edit: checkboxes with id wp-type-<key>
+function buildTradeCheckboxes(gridId) {
+  var grid = document.getElementById(gridId);
+  if (!grid) return;
+  grid.innerHTML = TRADE_GROUPS.map(function(g) {
+    return tradeHeading(g) + g.items.map(function(t) {
+      return '<label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 12px;border:0.5px solid var(--c-border);border-radius:20px;cursor:pointer">' +
+        '<input type="checkbox" id="wp-type-' + t[0] + '" value="' + t[0] + '" style="accent-color:var(--c-green)"> ' +
+        '<span data-es>' + t[1] + '</span><span data-en>' + t[2] + '</span></label>';
+    }).join('');
+  }).join('');
+}
+
+// Search sidebar
+function buildTradeFilter(groupId) {
+  var box = document.getElementById(groupId);
+  if (!box) return;
+  box.style.maxHeight = '320px';
+  box.style.overflowY = 'auto';
+  box.innerHTML = TRADE_GROUPS.map(function(g) {
+    return tradeHeading(g) + g.items.map(function(t) {
+      return '<label class="filter-option"><input type="checkbox" value="' + t[0] + '" onchange="filterChange()"> ' +
+        '<span data-es-text="' + t[1] + '" data-en-text="' + t[2] + '">' + t[1] + '</span> <span class="filter-count"></span></label>';
+    }).join('');
+  }).join('');
+}

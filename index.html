@@ -785,6 +785,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="supabase-client.js?v=2"></script>
+<script src="worker-trades.js?v=1"></script>
 <script src="job-config.js"></script>
 <script>
 function setLang(lang) {
@@ -867,25 +868,8 @@ async function loadFeaturedWorkers() {
         : rawName;
       var initials = nameParts.slice(0,2).map(function(p){ return p[0]||''; }).join('').toUpperCase() || '?';
       var typeRaw = (Array.isArray(w.staffing_types) && w.staffing_types.length) ? w.staffing_types[0] : '';
-      var typeMap = {
-        kitchen: { en: '🍳 Kitchen / Restaurant', es: '🍳 Cocina / Restaurante' },
-        kitchen_restaurant: { en: '🍳 Kitchen / Restaurant', es: '🍳 Cocina / Restaurante' },
-        moving: { en: '📦 Moving / Loading', es: '📦 Mudanzas / Carga' },
-        moving_loading: { en: '📦 Moving / Loading', es: '📦 Mudanzas / Carga' },
-        construction: { en: '🏗️ Construction (day labor)', es: '🏗️ Construcción (jornaleros)' },
-        production_warehouse: { en: '🏭 Production / Warehouse', es: '🏭 Producción / Almacén' },
-        cleaning: { en: '🧹 Commercial Cleaning', es: '🧹 Limpieza comercial' },
-        agriculture: { en: '🌾 Agricultural Work', es: '🌾 Trabajo agrícola' },
-        events_parking: { en: '🅿️ Events / Parking', es: '🅿️ Eventos / Estacionamiento' },
-        landscaping: { en: '🌿 Landscaping', es: '🌿 Landscaping' },
-        painting: { en: '🎨 Painting', es: '🎨 Pintura' },
-        plumbing: { en: '🔧 Plumbing', es: '🔧 Plomería' },
-        electrical: { en: '⚡ Electrical', es: '⚡ Electricidad' },
-        other_general_labor: { en: '🔨 Other General Labor', es: '🔨 Otro trabajo general' },
-        other: { en: '🔨 Other General Labor', es: '🔨 Otro trabajo general' },
-      };
       var type = typeRaw
-        ? ((typeMap[typeRaw] || {})[isEn ? 'en' : 'es'] || typeRaw)
+        ? tradeLabel(typeRaw, isEn)
         : (w.staffing_type_other ? w.staffing_type_other.split(',')[0].trim() : '');
       var thumbUrl = Array.isArray(w.photos) && w.photos[0] ? w.photos[0] : null;
       var avatarHtml = thumbUrl

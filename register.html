@@ -1105,16 +1105,7 @@ if (new URLSearchParams(window.location.search).get('type') === 'staffing') docu
         <div class="field-row">
           <div class="field-label" data-es>Tipos de trabajo <span class="req">*</span></div>
           <div class="field-label" data-en>Types of work <span class="req">*</span></div>
-          <div class="cat-grid" id="wkr-staffing-types-grid">
-            <div class="cat-chip" onclick="toggleWkrStaffingType(this)">🍳 <span data-es>Cocina / Restaurante</span><span data-en>Kitchen / Restaurant</span></div>
-            <div class="cat-chip" onclick="toggleWkrStaffingType(this)">📦 <span data-es>Mudanzas / Carga</span><span data-en>Moving / Loading</span></div>
-            <div class="cat-chip" onclick="toggleWkrStaffingType(this)">🏗️ <span data-es>Construcción</span><span data-en>Construction</span></div>
-            <div class="cat-chip" onclick="toggleWkrStaffingType(this)">🏭 <span data-es>Producción / Almacén</span><span data-en>Production / Warehouse</span></div>
-            <div class="cat-chip" onclick="toggleWkrStaffingType(this)">🧹 <span data-es>Limpieza comercial</span><span data-en>Commercial cleaning</span></div>
-            <div class="cat-chip" onclick="toggleWkrStaffingType(this)">🌾 <span data-es>Trabajo agrícola</span><span data-en>Agricultural work</span></div>
-            <div class="cat-chip" onclick="toggleWkrStaffingType(this)">🅿️ <span data-es>Eventos / Estacionamiento</span><span data-en>Events / Valet parking</span></div>
-            <div class="cat-chip" onclick="toggleWkrStaffingType(this)">🔧 <span data-es>Otro trabajo general</span><span data-en>Other general labor</span></div>
-          </div>
+          <div class="cat-grid" id="wkr-staffing-types-grid"></div>
           <div style="margin-top:8px">
             <input type="text" id="wkr-staffing-type-other" placeholder="e.g. Landscaping, Security guard, Driver..." style="width:100%;padding:7px 10px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;background:var(--c-bg);color:var(--c-text)">
           </div>
@@ -1391,6 +1382,7 @@ if (new URLSearchParams(window.location.search).get('type') === 'staffing') docu
 <!-- Supabase JS v2 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="us-states.js?v=1"></script>
+<script src="worker-trades.js?v=1"></script>
 <script src="supabase-client.js?v=2"></script>
 <script src="https://js.braintreegateway.com/web/dropin/1.43.0/js/dropin.min.js"></script>
 <script>
@@ -1588,6 +1580,8 @@ var _expRoles = {
 };
 
 function getExpRolesForCurrentCategory() {
+  var picked = Array.from(document.querySelectorAll('#wkr-staffing-types-grid .cat-chip.sel')).map(function(c){ return tradeLabel(c.dataset.key, true); });
+  if (picked.length) return picked.concat(['Other']);
   var roles = new Set();
   document.querySelectorAll('#staffing-types-grid .cat-chip.sel').forEach(function(chip) {
     var en = chip.querySelector('[data-en]');
@@ -1770,6 +1764,7 @@ async function goSuccess(isZelle, isAch) {
     var enSpan = chip.querySelector('[data-en]');
     var key = (enSpan ? enSpan.textContent.trim() : chip.textContent.trim())
       .replace(/[^\w\s]/g, '').trim().toLowerCase().replace(/\s+/g, '_');
+    if (chip.dataset.key) key = chip.dataset.key;
     if (key) staffingTypes.push(key);
   });
   var staffingAvailability = [];
@@ -1984,7 +1979,7 @@ async function goSuccess(isZelle, isAch) {
           insured: insuredEl ? insuredEl.checked : false,
           isWorker: isWorkerReg,
           staffingTypes: staffingTypes, staffingAvailability: staffingAvailability,
-          staffingTypeOther: (document.getElementById('staffing-type-other') || {}).value ? document.getElementById('staffing-type-other').value.trim() : '',
+          staffingTypeOther: ((document.getElementById(isWorkerReg ? 'wkr-staffing-type-other' : 'staffing-type-other') || {}).value || '').trim(),
           categoryOther: (document.getElementById('f-cat-other') || {}).value ? document.getElementById('f-cat-other').value.trim() : '',
           preferredLang: detectedLang
         });
@@ -2330,6 +2325,8 @@ function toggleStaffingType(el) {
     hideError('err-staffing-types'); grid.classList.remove('section-error');
   }
 }
+
+buildTradeChips('wkr-staffing-types-grid', 'toggleWkrStaffingType');
 
 function toggleWkrStaffingType(el) {
   el.classList.toggle('sel');

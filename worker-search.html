@@ -133,16 +133,7 @@
         <span data-es>Tipo de trabajo</span><span data-en>Job type</span>
         <span class="filter-clear" onclick="clearFilter('cat')"><span data-es>Limpiar</span><span data-en>Clear</span></span>
       </div>
-      <div class="filter-group" id="filter-cat">
-        <label class="filter-option"><input type="checkbox" value="kitchen"      onchange="filterChange()"> <span data-es-text="🍳 Cocina / Restaurante"        data-en-text="🍳 Kitchen / Restaurant">🍳 Cocina / Restaurante</span>      <span class="filter-count"></span></label>
-        <label class="filter-option"><input type="checkbox" value="moving"       onchange="filterChange()"> <span data-es-text="📦 Mudanzas / Carga"            data-en-text="📦 Moving / Loading">📦 Mudanzas / Carga</span>            <span class="filter-count"></span></label>
-        <label class="filter-option"><input type="checkbox" value="construction" onchange="filterChange()"> <span data-es-text="🏗️ Construcción"                data-en-text="🏗️ Construction">🏗️ Construcción</span>                  <span class="filter-count"></span></label>
-        <label class="filter-option"><input type="checkbox" value="warehouse"    onchange="filterChange()"> <span data-es-text="🏭 Producción / Almacén"        data-en-text="🏭 Production / Warehouse">🏭 Producción / Almacén</span>   <span class="filter-count"></span></label>
-        <label class="filter-option"><input type="checkbox" value="cleaning"     onchange="filterChange()"> <span data-es-text="🧹 Limpieza comercial"          data-en-text="🧹 Commercial cleaning">🧹 Limpieza comercial</span>        <span class="filter-count"></span></label>
-        <label class="filter-option"><input type="checkbox" value="agriculture"  onchange="filterChange()"> <span data-es-text="🌾 Trabajo agrícola"            data-en-text="🌾 Agricultural">🌾 Trabajo agrícola</span>               <span class="filter-count"></span></label>
-        <label class="filter-option"><input type="checkbox" value="events"       onchange="filterChange()"> <span data-es-text="🅿️ Eventos / Estacionamiento"  data-en-text="🅿️ Events / Valet">🅿️ Eventos / Estacionamiento</span>    <span class="filter-count"></span></label>
-        <label class="filter-option"><input type="checkbox" value="general"      onchange="filterChange()"> <span data-es-text="🔧 Trabajo general"             data-en-text="🔧 General labor">🔧 Trabajo general</span>               <span class="filter-count"></span></label>
-      </div>
+      <div class="filter-group" id="filter-cat"></div>
     </div>
 
     <!-- Area -->
@@ -285,8 +276,10 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="us-states.js?v=1"></script>
+<script src="worker-trades.js?v=1"></script>
 <script src="supabase-client.js?v=2"></script>
 <script>
+buildTradeFilter('filter-cat');
 var allResults = [];
 var filteredRef = [];
 var currentPage = 1;
@@ -295,8 +288,6 @@ var currentSort = 'recommended';
 
 var CAT_LABELS_ES = { staffing:'👷 Personal', landscaping:'🌿 Landscaping', cleaning:'🧹 Limpieza', construction:'🏗️ Construcción', painting:'🪟 Pintura', moving:'📦 Mudanzas', plumbing:'🔧 Plomería', electrical:'⚡ Electricidad', tree_removal:'🌳 Árboles', food:'🍽️ Comida', auto:'🚗 Autos', translation:'🗣️ Traducción', real_estate:'🏠 Bienes Raíces' };
 var CAT_LABELS_EN = { staffing:'👷 Staffing', landscaping:'🌿 Landscaping', cleaning:'🧹 Cleaning', construction:'🏗️ Construction', painting:'🪟 Painting', moving:'📦 Moving', plumbing:'🔧 Plumbing', electrical:'⚡ Electrical', tree_removal:'🌳 Tree Removal', food:'🍽️ Food & Catering', auto:'🚗 Auto Repair', translation:'🗣️ Translation', real_estate:'🏠 Real Estate' };
-var STAFFING_LABELS_ES = { kitchen:'🍳 Cocina / Restaurante', kitchen_restaurant:'🍳 Cocina / Restaurante', moving:'📦 Mudanzas / Carga', moving_loading:'📦 Mudanzas / Carga', construction:'🏗️ Construcción', production_warehouse:'🏭 Producción / Almacén', cleaning:'🧹 Limpieza comercial', agriculture:'🌾 Trabajo agrícola', events_parking:'🅿️ Eventos / Estacionamiento', landscaping:'🌿 Landscaping', painting:'🎨 Pintura', plumbing:'🔧 Plomería', electrical:'⚡ Electricidad', other_general_labor:'🔨 Mano de obra general', other:'🔨 Mano de obra general' };
-var STAFFING_LABELS_EN = { kitchen:'🍳 Kitchen / Restaurant', kitchen_restaurant:'🍳 Kitchen / Restaurant', moving:'📦 Moving / Loading', moving_loading:'📦 Moving / Loading', construction:'🏗️ Construction', production_warehouse:'🏭 Production / Warehouse', cleaning:'🧹 Commercial Cleaning', agriculture:'🌾 Agricultural Work', events_parking:'🅿️ Events / Parking', landscaping:'🌿 Landscaping', painting:'🎨 Painting', plumbing:'🔧 Plumbing', electrical:'⚡ Electrical', other_general_labor:'🔨 General Labor', other:'🔨 General Labor' };
 var COLORS = ['av-coral','av-teal','av-amber','av-blue','av-gray'];
 
 function setLang(lang) {
@@ -392,7 +383,7 @@ function applyFiltersAndRender(forceQ) {
   var filtered = allResults.filter(function(w) {
     if (cats.length > 0) {
       var wTypes = w.staffing_types || [];
-      if (!cats.some(function(c){ return wTypes.some(function(t){ return t===c || t.replace(/_/g,'')===c.replace(/_/g,''); }); })) return false;
+      if (!cats.some(function(c){ return wTypes.some(function(t){ return tradeKey(t)===c; }); })) return false;
     }
     var state = document.getElementById('filter-state').value;
     if (state && (stateInArea(w.service_area) || 'Georgia') !== state) return false;
@@ -406,7 +397,7 @@ function applyFiltersAndRender(forceQ) {
     }
     if (minRating) { if ((parseFloat(w.rating)||0) < minRating) return false; }
     if (q) {
-      var searchable = ((w.business_name||'')+' '+(w.trade_name||'')+' '+(w.description||'')+' '+(w.service_area||'')+' '+(w.staffing_type_other||'')).toLowerCase();
+      var searchable = ((w.business_name||'')+' '+(w.trade_name||'')+' '+(w.description||'')+' '+(w.service_area||'')+' '+(w.staffing_type_other||'')+' '+(w.staffing_types||[]).map(function(t){ return tradeLabel(t,true)+' '+tradeLabel(t,false); }).join(' ')).toLowerCase();
       if (!searchable.includes(q)) return false;
     }
     return true;
@@ -476,10 +467,10 @@ function renderPage(filtered) {
       : rawName;
     var initials = nameParts.slice(0,2).map(function(p){ return p[0]||''; }).join('').toUpperCase() || '??';
     var color = COLORS[(start + idx) % COLORS.length];
-    var staffingLabels = isEn ? STAFFING_LABELS_EN : STAFFING_LABELS_ES;
+
     var staffTypes = w.staffing_types || [];
     var catLabel = staffTypes.length
-      ? staffTypes.map(function(c){ return staffingLabels[c] || c; }).join(' · ')
+      ? staffTypes.map(function(c){ return tradeLabel(c, isEn); }).join(' · ')
       : (w.staffing_type_other || '').trim()
         ? (w.staffing_type_other.split(',').map(function(s){ return s.trim(); }).filter(Boolean).slice(0,2).join(' · '))
         : '';
@@ -536,12 +527,11 @@ function changePage(p) {
 }
 
 function updateCategoryCounts() {
-  ['staffing','landscaping','cleaning','construction','painting','moving','plumbing','electrical'].forEach(function(val) {
-    var count = allResults.filter(function(w){ return (w.categories||[]).some(function(c){ return c===val||c.replace(/_/g,'')===val; }); }).length;
-    document.querySelectorAll('#filter-cat input[value="'+val+'"]').forEach(function(inp) {
-      var countEl = inp.closest('label') ? inp.closest('label').querySelector('.filter-count') : null;
-      if (countEl) countEl.textContent = count || '';
-    });
+  TRADE_KEYS.forEach(function(val) {
+    var count = allResults.filter(function(w){ return (w.staffing_types||[]).some(function(t){ return tradeKey(t)===val; }); }).length;
+    var inp = document.querySelector('#filter-cat input[value="'+val+'"]');
+    var countEl = inp && inp.closest('label').querySelector('.filter-count');
+    if (countEl) countEl.textContent = count || '';
   });
 }
 

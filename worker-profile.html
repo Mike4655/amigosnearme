@@ -240,16 +240,7 @@
     <!-- Worker Types -->
     <div id="wp-types-wrap" style="margin-bottom:16px">
       <label style="font-size:12px;color:var(--c-muted);display:block;margin-bottom:8px"><span data-es>Tipos de trabajo *</span><span data-en>Job types *</span></label>
-      <div id="wp-types-grid" style="display:flex;flex-wrap:wrap;gap:8px" onclick="(function(e){if(e.target.type==='checkbox'&&e.target.checked){var w=document.getElementById('wp-types-wrap');if(w)w.classList.remove('wp-section-error');}})(event)">
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 12px;border:0.5px solid var(--c-border);border-radius:20px;cursor:pointer"><input type="checkbox" id="wp-type-kitchen"      value="kitchen"      style="accent-color:var(--c-green)"> 🍳 <span data-es>Cocina / Restaurante</span><span data-en>Kitchen / Restaurant</span></label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 12px;border:0.5px solid var(--c-border);border-radius:20px;cursor:pointer"><input type="checkbox" id="wp-type-moving"       value="moving"       style="accent-color:var(--c-green)"> 📦 <span data-es>Mudanzas / Carga</span><span data-en>Moving / Loading</span></label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 12px;border:0.5px solid var(--c-border);border-radius:20px;cursor:pointer"><input type="checkbox" id="wp-type-construction" value="construction" style="accent-color:var(--c-green)"> 🏗️ <span data-es>Construcción</span><span data-en>Construction</span></label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 12px;border:0.5px solid var(--c-border);border-radius:20px;cursor:pointer"><input type="checkbox" id="wp-type-warehouse"    value="warehouse"    style="accent-color:var(--c-green)"> 🏭 <span data-es>Producción / Almacén</span><span data-en>Production / Warehouse</span></label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 12px;border:0.5px solid var(--c-border);border-radius:20px;cursor:pointer"><input type="checkbox" id="wp-type-cleaning"     value="cleaning"     style="accent-color:var(--c-green)"> 🧹 <span data-es>Limpieza comercial</span><span data-en>Commercial cleaning</span></label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 12px;border:0.5px solid var(--c-border);border-radius:20px;cursor:pointer"><input type="checkbox" id="wp-type-agriculture"  value="agriculture"  style="accent-color:var(--c-green)"> 🌾 <span data-es>Trabajo agrícola</span><span data-en>Agricultural work</span></label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 12px;border:0.5px solid var(--c-border);border-radius:20px;cursor:pointer"><input type="checkbox" id="wp-type-events"       value="events"       style="accent-color:var(--c-green)"> 🅿️ <span data-es>Eventos / Estacionamiento</span><span data-en>Events / Valet</span></label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 12px;border:0.5px solid var(--c-border);border-radius:20px;cursor:pointer"><input type="checkbox" id="wp-type-general"      value="general"      style="accent-color:var(--c-green)"> 🔧 <span data-es>Otro trabajo general</span><span data-en>General labor</span></label>
-      </div>
+      <div id="wp-types-grid" style="display:flex;flex-wrap:wrap;gap:8px" onclick="(function(e){if(e.target.type==='checkbox'&&e.target.checked){var w=document.getElementById('wp-types-wrap');if(w)w.classList.remove('wp-section-error');}})(event)"></div>
       <div style="margin-top:10px">
         <div style="font-size:11px;font-weight:600;color:var(--c-muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px"><span data-es>Otro tipo (escribe aquí)</span><span data-en>Other type (type here)</span></div>
         <input type="text" id="wp-type-other" oninput="if(this.value.trim()){var w=document.getElementById('wp-types-wrap');if(w)w.classList.remove('wp-section-error');}" placeholder="e.g. Landscaping, Security guard, Driver..." style="width:100%;padding:7px 10px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;background:var(--c-bg);color:var(--c-text);box-sizing:border-box">
@@ -452,8 +443,10 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="us-states.js?v=1"></script>
+<script src="worker-trades.js?v=1"></script>
 <script src="supabase-client.js?v=2"></script>
 <script>
+buildTradeCheckboxes('wp-types-grid');
 var CAT_LABELS_ES = { staffing:'👷 Personal / Mano de Obra',landscaping:'🌿 Landscaping', cleaning:'🧹 Limpieza', construction:'🏗️ Construcción', painting:'🪟 Pintura', moving:'📦 Mudanzas', plumbing:'🔧 Plomería', electrical:'⚡ Electricidad', tree_removal:'🌳 Árboles', food:'🍽️ Comida', auto:'🚗 Autos', translation:'🗣️ Traducción', real_estate:'🏠 Bienes Raíces' };
 var CAT_LABELS_EN = { staffing:'👷 Staffing', landscaping:'🌿 Landscaping', cleaning:'🧹 Cleaning', construction:'🏗️ Construction', painting:'🪟 Painting', moving:'📦 Moving', plumbing:'🔧 Plumbing', electrical:'⚡ Electrical', tree_removal:'🌳 Tree Removal', food:'🍽️ Food & Catering', auto:'🚗 Auto Repair', translation:'🗣️ Translation', real_estate:'🏠 Real Estate' };
 
@@ -611,28 +604,15 @@ function renderWorker(w) {
   }
 
   // Details
-  var STAFFING_TYPE_LABELS_EN = {
-    kitchen_restaurant: '🍳 Kitchen / Restaurant', moving_loading: '📦 Moving / Loading',
-    construction_day_labor: '🏗️ Construction', production_warehouse: '🏭 Production / Warehouse',
-    commercial_cleaning_crews: '🧹 Commercial Cleaning', agricultural_work: '🌾 Agricultural',
-    events_valet_parking: '🅿️ Events / Valet', other_general_labor: '🔧 General Labor'
-  };
-  var STAFFING_TYPE_LABELS_ES = {
-    kitchen_restaurant: '🍳 Cocina / Restaurante', moving_loading: '📦 Mudanzas / Carga',
-    construction_day_labor: '🏗️ Construcción', production_warehouse: '🏭 Producción / Almacén',
-    commercial_cleaning_crews: '🧹 Limpieza comercial', agricultural_work: '🌾 Trabajo agrícola',
-    events_valet_parking: '🅿️ Eventos / Estacionamiento', other_general_labor: '🔧 Trabajo general'
-  };
   var AVAIL_LABELS_EN = { by_the_day: 'By the day', by_the_week: 'By the week', permanent_placement: 'Permanent placement' };
   var AVAIL_LABELS_ES = { by_the_day: 'Por día', by_the_week: 'Por semana', permanent_placement: 'Contrato permanente' };
   var LANG_LABELS = { es: 'Español', en: 'English', pt: 'Português' };
   var PAY_LABELS = { cash: 'Cash', zelle: 'Zelle', venmo: 'Venmo', check: 'Check', credit_card: 'Credit Card', paypal: 'PayPal' };
-  var typeLabels = isEn ? STAFFING_TYPE_LABELS_EN : STAFFING_TYPE_LABELS_ES;
   var availLabels = isEn ? AVAIL_LABELS_EN : AVAIL_LABELS_ES;
 
   var detHtml = '';
   if ((w.staffing_types || []).length > 0 || w.staffing_type_other) {
-    var tLabels = (w.staffing_types || []).map(function(t) { return typeLabels[t] || t; });
+    var tLabels = (w.staffing_types || []).map(function(t) { return tradeLabel(t, isEn); });
     if (w.staffing_type_other) tLabels.push(w.staffing_type_other);
     detHtml += '<div class="info-row">👷 <strong>'+(isEn?'Job types':'Tipos de trabajo')+':</strong> '+tLabels.join(' · ')+'</div>';
   }
@@ -774,13 +754,19 @@ function renderContactArea(type, credits, w) {
     f('wp-desc', w.description_es || w.description || '');
 
     // Worker types
-    var types = w.staffing_types || [];
-    ['kitchen','moving','construction','warehouse','cleaning','agriculture','events','general'].forEach(function(t) {
+    var types = (w.staffing_types || []).map(tradeKey);
+    TRADE_KEYS.forEach(function(t) {
       var el = document.getElementById('wp-type-' + t);
       if (el) el.checked = types.includes(t);
     });
+    // Older values with no matching trade stay visible in the free-text box
+    var extra = (w.staffing_type_other || '').split(',').map(function(x){ return x.trim(); }).filter(Boolean);
+    types.filter(function(t){ return TRADE_KEYS.indexOf(t) === -1; }).forEach(function(t) {
+      var label = tradeLabel(t, true);
+      if (extra.indexOf(label) === -1) extra.push(label);
+    });
     var wpTypeOther = document.getElementById('wp-type-other');
-    if (wpTypeOther) wpTypeOther.value = w.staffing_type_other || '';
+    if (wpTypeOther) wpTypeOther.value = extra.join(', ');
 
     // Hiring availability
     var avail = w.staffing_availability || [];
@@ -1552,7 +1538,7 @@ async function saveWorkerProfile() {
     if (document.getElementById('wp-lang-pt').checked) langs.push('pt');
 
     // Collect worker types
-    var staffingTypes = ['kitchen','moving','construction','warehouse','cleaning','agriculture','events','general']
+    var staffingTypes = TRADE_KEYS
       .filter(function(t){ var el=document.getElementById('wp-type-'+t); return el && el.checked; });
 
     // Collect availability
@@ -1586,7 +1572,7 @@ async function saveWorkerProfile() {
       var missingFields = [];
       var descEsChk = (document.getElementById('wp-desc-es') ? (document.getElementById('wp-desc-es').value || '').trim() : '');
       var descEnChk = (document.getElementById('wp-desc-en') ? (document.getElementById('wp-desc-en').value || '').trim() : '');
-      var typesChk = ['kitchen','moving','construction','warehouse','cleaning','agriculture','events','general']
+      var typesChk = TRADE_KEYS
         .some(function(t){ var el=document.getElementById('wp-type-'+t); return el && el.checked; });
       var typeOtherChk = document.getElementById('wp-type-other') ? (document.getElementById('wp-type-other').value || '').trim() : '';
       var availChk = ['wp-avail-day','wp-avail-week','wp-avail-perm'].some(function(id){ var el=document.getElementById(id); return el && el.checked; });
