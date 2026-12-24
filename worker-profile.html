@@ -654,12 +654,7 @@ function renderWorker(w) {
     detHtml += '<div class="info-row">💰 <strong>'+(isEn?'Desired pay':'Salario deseado')+':</strong> <span class="info-val">$'+w.desired_pay+' '+(isEn?'/ hr':'/ hora')+'</span></div>';
   }
 
-  // Work authorization
-  var workAuthLabels = { citizen_pr: isEn?'🇺🇸 Citizen / Green Card':'🇺🇸 Ciudadano / Residente permanente', ead: isEn?'📄 Work Permit (EAD)':'📄 Permiso de trabajo (EAD)', visa: isEn?'✈️ Work Visa':'✈️ Visa de trabajo', prefer_not: isEn?'🔒 Auth: not disclosed':'🔒 Autorización: no informada' };
-  if (w.work_auth && w.work_auth !== 'prefer_not') {
-    detHtml += '<div class="info-row">'+(workAuthLabels[w.work_auth] || w.work_auth)+'</div>';
-  }
-
+  // Work authorization is sensitive: never shown on the public profile
   // Driver's license
   if (w.driver_license && w.driver_license.has_license) {
     var licTxt = '🪪 ' + (isEn ? "Driver's License" : 'Licencia de conducir');
