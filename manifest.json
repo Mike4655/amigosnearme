@@ -1,7 +1,7 @@
 {
   "name": "AmigosNearMe",
   "short_name": "AmigosNearMe",
-  "description": "Find trusted Latin businesses near you",
+  "description": "Construction and manufacturing workers and jobs",
   "start_url": "/index.html",
   "display": "standalone",
   "background_color": "#FAFAF7",
