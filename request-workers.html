@@ -21,6 +21,9 @@
   .wide{grid-column:1/-1}
   .check{display:flex;gap:8px;align-items:flex-start} .check input{width:auto;margin-top:5px}
   .hp{position:absolute;left:-9999px}
+  .line{display:grid;grid-template-columns:1fr 1fr;gap:14px;border:1px solid #ddd;border-radius:12px;padding:14px;margin-bottom:10px}
+  @media(max-width:560px){.line{grid-template-columns:1fr}}
+  .add,.remove{background:#fff;border:1px dashed #C94F2B;color:#C94F2B;border-radius:8px;padding:9px;font-weight:600;cursor:pointer}
   .send{grid-column:1/-1;background:#C94F2B;color:#fff;border:0;border-radius:8px;padding:13px;font-weight:700;font-size:15px;cursor:pointer}
   #msg{margin-top:16px;font-weight:600}
 </style>
@@ -35,11 +38,8 @@
     <label><span data-es>Persona de contacto *</span><span data-en>Contact person *</span><input id="f-contact_name" type="text" maxlength="80" required></label>
     <label><span data-es>Teléfono / WhatsApp *</span><span data-en>Phone / WhatsApp *</span><input id="f-contact_phone" type="tel" maxlength="30" required></label>
     <label><span data-es>Correo</span><span data-en>Email</span><input id="f-contact_email" type="email" maxlength="120"></label>
-    <label><span data-es>Oficio *</span><span data-en>Trade *</span><select id="f-trade" required></select></label>
-    <label><span data-es>Cuántos trabajadores *</span><span data-en>Number of workers *</span><input id="f-headcount" type="number" min="1" max="999" required></label>
-    <label><span data-es>PAY ($ / HR) *</span><span data-en>PAY ($ / HR) *</span><input id="f-pay_rate" type="number" min="0" step="0.01" required></label>
-    <label>HOUSING (Y/N) *<select id="f-housing_provided" required><option value="">—</option><option value="true">Y</option><option value="false">N</option></select></label>
-    <label><span data-es>DAILY ALLOWANCE ($ / DAY)</span><span data-en>DAILY ALLOWANCE ($ / DAY)</span><input id="f-daily_allowance" type="number" min="0" step="0.01"></label>
+    <div id="lines" class="wide"></div>
+    <button type="button" class="add wide" id="add-line"><span data-es>+ Agregar otro oficio</span><span data-en>+ Add another trade</span></button>
     <label><span data-es>Estado *</span><span data-en>State *</span><select id="f-state" required></select></label>
     <label><span data-es>Ciudad</span><span data-en>City</span><input id="f-city" type="text" maxlength="80"></label>
     <label><span data-es>Fecha de inicio *</span><span data-en>Start date *</span><input id="f-start_date" type="date"  required></label>
@@ -56,6 +56,6 @@
 <script src="us-states.js?v=2"></script>
 <script src="worker-trades.js?v=2"></script>
 <script src="job-config.js?v=2"></script>
-<script src="request-workers.js?v=1"></script>
+<script src="request-workers.js?v=2"></script>
 </body>
 </html>

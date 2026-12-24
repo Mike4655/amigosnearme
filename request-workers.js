@@ -4,13 +4,48 @@ function setLang(lang) {
   document.body.classList.toggle('en', lang === 'en');
   try { localStorage.setItem('anm-lang', lang); } catch (e) {}
 }
-var FIELDS = ['company_name','contact_name','contact_phone','contact_email','trade','headcount','pay_rate',
-  'housing_provided','daily_allowance','state','city','start_date','end_date','notes'];
+var FIELDS = ['company_name','contact_name','contact_phone','contact_email','state','city','start_date','end_date','notes'];
+var LINE_FIELDS = ['trade','headcount','pay_rate','housing_provided','daily_allowance'];
+var MAX_LINES = 10;
+
+// one block per trade: its own headcount, pay, housing and allowance
+function addLine() {
+  var box = document.getElementById('lines');
+  if (box.children.length >= MAX_LINES) return;
+  var t = function(es, en) { return '<span data-es>' + es + '</span><span data-en>' + en + '</span>'; };
+  var num = 'type="number" min="0" step="0.01"';
+  var line = document.createElement('div');
+  line.className = 'line';
+  line.innerHTML =
+    '<label>' + t('Oficio *', 'Trade *') + '<select data-f="trade" required></select></label>' +
+    '<label>' + t('Cuántos trabajadores *', 'Number of workers *') + '<input data-f="headcount" type="number" min="1" max="999" required></label>' +
+    '<label>PAY ($ / HR) *<input data-f="pay_rate" ' + num + ' required></label>' +
+    '<label>HOUSING (Y/N) *<select data-f="housing_provided" required><option value="">—</option><option value="true">Y</option><option value="false">N</option></select></label>' +
+    '<label>DAILY ALLOWANCE ($ / DAY)<input data-f="daily_allowance" ' + num + '></label>' +
+    '<button type="button" class="remove">' + t('Quitar', 'Remove') + '</button>';
+  fillCategorySelect(line.querySelector('select'), '—', function(c){ return c.en + ' / ' + c.es; });
+  line.querySelector('.remove').onclick = function() { line.remove(); showRemove(); };
+  box.appendChild(line);
+  showRemove();
+}
+function showRemove() {
+  var all = document.querySelectorAll('#lines .line');
+  all.forEach(function(l) { l.querySelector('.remove').style.display = all.length > 1 ? '' : 'none'; });
+  document.getElementById('add-line').style.display = all.length < MAX_LINES ? '' : 'none';
+}
+function readLines() {
+  return Array.from(document.querySelectorAll('#lines .line')).map(function(line) {
+    var o = {};
+    LINE_FIELDS.forEach(function(f) { var v = line.querySelector('[data-f="' + f + '"]').value.trim(); if (v) o[f] = v; });
+    return o;
+  });
+}
 
 document.addEventListener('DOMContentLoaded', function() {
   var saved = ''; try { saved = localStorage.getItem('anm-lang'); } catch (e) {}
   setLang(saved || ((navigator.language || 'es').toLowerCase().indexOf('en') === 0 ? 'en' : 'es'));
-  fillCategorySelect(document.getElementById('f-trade'), '—', function(c){ return c.en + ' / ' + c.es; });
+  addLine();
+  document.getElementById('add-line').addEventListener('click', addLine);
   fillStateCodeOptions(document.getElementById('f-state'), '—');
   document.getElementById('req-form').addEventListener('submit', sendRequest);
 });
@@ -24,6 +59,10 @@ async function sendRequest(ev) {
   FIELDS.forEach(function(f) { var v = document.getElementById('f-' + f).value.trim(); if (v) data[f] = v; });
   if (data.end_date && data.end_date < data.start_date)
     return say('La fecha final es anterior a la fecha de inicio.', 'The finish date is before the start date.');
+  data.lines = readLines();
+  var trades = data.lines.map(function(l){ return l.trade; });
+  if (new Set(trades).size !== trades.length)
+    return say('Cada oficio debe aparecer una sola vez.', 'Each trade can be listed only once.');
   btn.disabled = true;
   var res = await getSupabase().rpc('submit_staff_request', { r: data });
   if (res.error) {
@@ -32,7 +71,11 @@ async function sendRequest(ev) {
   }
   fetch('https://formspree.io/f/mzeejqql', {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-    body: JSON.stringify(Object.assign({ _subject: 'Worker request: ' + data.company_name }, data))
+    body: JSON.stringify(Object.assign({ _subject: 'Worker request: ' + data.company_name }, data, {
+      lines: data.lines.map(function(l) {
+        return l.trade + ' x' + l.headcount + ', $' + l.pay_rate + '/hr, housing ' + (l.housing_provided === 'true' ? 'Y' : 'N') + ', allowance ' + (l.daily_allowance ? '$' + l.daily_allowance + '/day' : '-');
+      }).join(' | ')
+    }))
   }).catch(function(){});   // the request is already saved
   document.getElementById('req-form').style.display = 'none';
   say('¡Solicitud recibida! Le contactaremos pronto.', 'Request received! We will contact you soon.', true);
