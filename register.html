@@ -1188,11 +1188,6 @@ if (new URLSearchParams(window.location.search).get('type') === 'staffing') docu
       </div>
     </div>
 
-    <div id="wkr-public-note" class="wkr-hidden" style="font-size:13px;color:var(--c-muted);margin-bottom:10px">
-      <span data-es>🔐 Su perfil aparecerá en las búsquedas como nombre e inicial del apellido. Su teléfono y correo no se muestran.</span>
-      <span data-en>🔐 Your profile will appear in searches as first name and last initial. Your phone and email are not shown.</span>
-    </div>
-
     <div style="background:var(--c-bg);border-radius:var(--radius-md);padding:14px 16px;font-size:13px;color:var(--c-muted);margin-bottom:8px;display:flex;gap:8px">
       <input type="checkbox" id="f-terms" style="width:15px;height:15px;accent-color:var(--c-green);flex-shrink:0;margin-top:2px">
       <span data-es>Acepto los <a href="terms.html" style="color:var(--c-accent)">Términos de Uso</a> y la <a href="privacy.html" style="color:var(--c-accent)">Política de Privacidad</a> de AmigosNearMe.</span>
@@ -1204,7 +1199,7 @@ if (new URLSearchParams(window.location.search).get('type') === 'staffing') docu
       <button class="btn-back" onclick="goStep(3)" data-es>← Atrás</button>
       <button class="btn-back" onclick="goStep(3)" data-en>← Back</button>
       <button id="publish-btn-biz" class="btn-next" onclick="validateStep4()">🎉 <span data-es>Publicar mi negocio</span><span data-en>Publish my business</span></button>
-      <button id="publish-btn-wkr" class="btn-next" onclick="validateStep4()" style="display:none">🎉 <span data-es>Publicar mi perfil</span><span data-en>Publish my profile</span></button>
+      <button id="publish-btn-wkr" class="btn-next" onclick="validateStep4()" style="display:none">🎉 <span data-es>Completar registro</span><span data-en>Complete registration</span></button>
     </div>
   </div>
 
@@ -1451,7 +1446,6 @@ function applyWorkerMode() {
   ['step2-back-es','step2-back-en'].forEach(wHide);
   [['lbl-2','1. Info básica'],['lbl-2en','1. Basic info'],['lbl-4','2. Perfil'],['lbl-4en','2. Profile']]
     .forEach(function(p){ var el = document.getElementById(p[0]); if (el) el.textContent = p[1]; });
-  wShow('wkr-public-note');
 
   // Step 4: swap description card title and placeholders
   wHide('desc-card-title-biz');
