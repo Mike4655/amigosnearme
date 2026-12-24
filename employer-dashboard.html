@@ -1,6 +1,8 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
 <head>
+<style>/* contact credits are hidden: hiring goes through AmigosNearMe */
+#credit-alert,#tab-financial,#tab-billing,#credits-cancel-note,.card:has(#m-credits),button.tab[onclick*="'financial'"],button.tab[onclick*="'billing'"]{display:none !important}</style>
 <meta charset="UTF-8">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#C94F2B">
@@ -552,7 +554,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-client.js?v=2"></script>
+<script src="supabase-client.js?v=3"></script>
 <script>
 var _empUid = null;
 var _empProfile = null;
@@ -969,8 +971,12 @@ async function loadActivityTable(uid) {
     return;
   }
 
+  var names = {};
+  var pub = await sb.from('worker_public').select('id, business_name').in('id', res.data.map(function(r){ return r.biz_id; }));
+  (pub.data || []).forEach(function(w){ names[w.id] = w.business_name; });
+
   var rows = res.data.map(function(r) {
-    var name = (r.businesses && r.businesses.business_name) || r.biz_id.slice(0,8);
+    var name = (r.businesses && r.businesses.business_name) || names[r.biz_id] || r.biz_id.slice(0,8);
     var d = new Date(r.created_at);
     var dateStr = d.toLocaleDateString(isEn ? 'en-US' : 'es-US', { month: 'short', day: 'numeric', year: 'numeric' });
     var timeStr = d.toLocaleTimeString(isEn ? 'en-US' : 'es-US', { hour: '2-digit', minute: '2-digit' });

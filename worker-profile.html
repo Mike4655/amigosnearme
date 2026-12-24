@@ -444,7 +444,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="us-states.js?v=1"></script>
 <script src="worker-trades.js?v=2"></script>
-<script src="supabase-client.js?v=2"></script>
+<script src="supabase-client.js?v=3"></script>
 <script>
 buildTradeCheckboxes('wp-types-grid');
 var CAT_LABELS_ES = { staffing:'👷 Personal / Mano de Obra',landscaping:'🌿 Landscaping', cleaning:'🧹 Limpieza', construction:'🏗️ Construcción', painting:'🪟 Pintura', moving:'📦 Mudanzas', plumbing:'🔧 Plomería', electrical:'⚡ Electricidad', tree_removal:'🌳 Árboles', food:'🍽️ Comida', auto:'🚗 Autos', translation:'🗣️ Traducción', real_estate:'🏠 Bienes Raíces' };
@@ -492,7 +492,9 @@ async function loadWorker() {
 
   try {
     var sb = getSupabase();
-    var res = await sb.from('businesses').select('*').eq('id', id).eq('is_worker', true).single();
+    // the full row is returned only to its owner or the admin; everyone else gets the public view
+    var res = await sb.from('businesses').select('*').eq('id', id).eq('is_worker', true).maybeSingle();
+    if (!res.data) res = await sb.from('worker_public').select('*').eq('id', id).maybeSingle();
     if (res.error || !res.data) { showNotFound(); return; }
     var w = res.data;
 
@@ -526,21 +528,9 @@ async function loadWorker() {
     if (isOwner) {
       // 본인 프로필: edit 배너 표시
       renderContactArea('owner', 0, w);
-    } else if ((currentUserType === 'employer' || currentUserType === 'business') && currentSession) {
-      // Employer 또는 Business 계정: employer_profiles 조회 후 contact 허용 (B안)
-      var epRes = await sb.from('employer_profiles').select('credit_balance, preferred_lang').eq('owner_id', currentSession.user.id).single();
-      if (epRes.error || !epRes.data) {
-        renderContactArea('employer', 0, w);
-      } else {
-        var credits = epRes.data.credit_balance || 0;
-        renderContactArea('employer', credits, w);
-      }
-      checkReviewEligibility(id, currentSession.user.id);
-    } else if (!currentSession) {
-      renderContactArea('anon', 0, w);
     } else {
-      // Customer / Worker 타계정 → Employer 가입 유도
-      renderContactArea('blocked', 0, w);
+      renderContactArea('request', 0, w);
+      if (currentSession) checkReviewEligibility(id, currentSession.user.id);
     }
 
   } catch(e) {
@@ -680,37 +670,15 @@ function renderContactArea(type, credits, w) {
   var banner = document.getElementById('credit-banner');
   banner.style.display = 'none';
 
-  if (type === 'anon') {
-    var returnTo = encodeURIComponent('worker-profile.html?id=' + (w.id || ''));
+  if (type === 'request') {
+    // no worker contact details here: hiring goes through AmigosNearMe
+    var ref = (w.business_name || '') + ' (' + String(w.id).slice(0, 8) + ')';
+    var text = isEn ? 'Hello AmigosNearMe, I want to hire this worker: ' + ref
+                    : 'Hola AmigosNearMe, quiero contratar a este trabajador: ' + ref;
     area.innerHTML =
-      '<div style="padding:16px;border-radius:var(--radius-md);background:var(--c-bg);border:0.5px solid var(--c-border);text-align:center;line-height:1.7">' +
-        '<div style="font-size:14px;font-weight:600;color:var(--c-text);margin-bottom:6px">' +
-          (isEn ? '💼 Contact this worker' : '💼 Contactar a este trabajador') +
-        '</div>' +
-        '<div style="font-size:13px;color:var(--c-muted);margin-bottom:14px">' +
-          (isEn
-            ? 'You need an <strong>Employer account</strong> to view contact info and hire workers.'
-            : 'Necesitas una <strong>cuenta de Empleador</strong> para ver la información de contacto y contratar trabajadores.') +
-        '</div>' +
-        '<a href="login.html?type=employer&returnTo=' + returnTo + '" style="display:inline-block;padding:9px 20px;background:var(--c-accent);color:#fff;border-radius:var(--radius-sm);font-size:13px;font-weight:600;text-decoration:none;margin-bottom:8px">' +
-          (isEn ? '🚀 Create Employer account' : '🚀 Crear cuenta de Empleador') +
-        '</a>' +
-        '<div style="font-size:12px;color:var(--c-muted)">' +
-          (isEn ? 'Already have an account? ' : '¿Ya tienes cuenta? ') +
-          '<a href="login.html?type=employer&mode=login&returnTo=' + returnTo + '" style="color:var(--c-accent);font-weight:600;text-decoration:none">' +
-            (isEn ? 'Log in →' : 'Inicia sesión →') +
-          '</a>' +
-        '</div>' +
-      '</div>';
-    return;
-  }
-
-  if (type === 'blocked') {
-    area.innerHTML = '<div style="padding:14px;border-radius:var(--radius-md);background:var(--c-bg);border:0.5px solid var(--c-border);font-size:13px;color:var(--c-muted);text-align:center;line-height:1.6">' +
-      (isEn
-        ? '🔒 Contacting workers requires an Employer account.<br><a href="login.html?type=employer" style="color:var(--c-accent);font-weight:600;text-decoration:none">Create an Employer account →</a>'
-        : '🔒 Para contactar trabajadores necesitas una cuenta de Empleador.<br><a href="login.html?type=employer" style="color:var(--c-accent);font-weight:600;text-decoration:none">Crear cuenta de Empleador →</a>') +
-      '</div>';
+      '<a class="btn-wa" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/17862388827?text=' + encodeURIComponent(text) + '">💬 ' +
+        (isEn ? 'Request this worker' : 'Solicitar este trabajador') + '</a>' +
+      '<div class="wa-note">' + (isEn ? 'AmigosNearMe will connect you with this worker.' : 'AmigosNearMe te conectará con este trabajador.') + '</div>';
     return;
   }
 

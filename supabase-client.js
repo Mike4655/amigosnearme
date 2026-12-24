@@ -209,7 +209,7 @@ async function updateBusiness(updates) {
 async function searchBusinesses({ category, query, isWorker = false, limit = 20 } = {}) {
   const sb = getSupabase();
   let q = sb
-    .from('businesses')
+    .from(isWorker ? 'worker_public' : 'businesses')   // workers: view without contact details
     .select('*')
     .eq('account_status', 'active')   // 정지·삭제 업체 제외
     .eq('is_worker', isWorker)         // Business와 Worker 분리

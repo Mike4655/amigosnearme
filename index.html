@@ -786,7 +786,7 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="supabase-client.js?v=2"></script>
+<script src="supabase-client.js?v=3"></script>
 <script src="worker-trades.js?v=2"></script>
 <script src="job-config.js?v=2"></script>
 <script src="post-job.js?v=1"></script>
@@ -852,7 +852,7 @@ async function loadFeaturedWorkers() {
   try {
     var sb = getSupabase();
     var { data, error } = await sb
-      .from('businesses')
+      .from('worker_public')
       .select('id, trade_name, business_name, staffing_types, staffing_type_other, verified, account_status, is_worker, photos')
       .eq('is_worker', true)
       .neq('account_status', 'suspended')
@@ -907,7 +907,7 @@ async function loadCategoryCounts() {
 
     // 워커 수
     var { count: workerCount } = await sb
-      .from('businesses')
+      .from('worker_public')
       .select('id', { count: 'exact', head: true })
       .neq('account_status', 'suspended')
       .eq('is_worker', true);
