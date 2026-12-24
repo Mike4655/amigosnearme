@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- FEATURE FLAG: Business/Customer 기능 비활성화 시 이 블록을 제거하면 복구됨 -->
-<style>.feature-business { display: none !important; }</style>
+<style>html body .feature-business.feature-business { display: none !important; }</style>
 <!-- /FEATURE FLAG -->
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#C94F2B">
@@ -324,15 +324,13 @@
     <div class="divider" data-es>O</div>
     <div class="divider" data-en>OR</div>
 
-    <a href="search.html" class="btn-guest">
+    <a href="worker-search.html" class="btn-guest">
       <span>🔍</span>
       <span data-es>Continuar sin cuenta</span>
       <span data-en>Continue without an account</span>
     </a>
 
     <div class="biz-link-box">
-      <span class="feature-business" data-es>¿Quieres registrar tu negocio o trabajo? </span>
-      <span class="feature-business" data-en>Want to list your business or work? </span>
       <span data-es>¿Eres trabajador nuevo? </span>
       <span data-en>New worker? </span>
       <a href="register-type.html" data-es>Regístrate aquí →</a>
