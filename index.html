@@ -395,6 +395,12 @@
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; transform: none !important; }
   }
+  /* "How it works" card; unlike the old search card it also shows on phones */
+  .how-card .how-group + .how-group { margin-top:18px; padding-top:18px; border-top:1px solid rgba(0,0,0,0.08); }
+  .how-card h3 { font-size:15px; margin-bottom:6px; }
+  .how-card ol { padding-left:20px; font-size:14px; line-height:1.7; }
+  .how-card .how-link { display:inline-block; margin-top:8px; font-size:14px; font-weight:600; color:var(--c-accent); text-decoration:none; }
+  @media (max-width: 768px) { .hero-card.how-card { display:block; } }
 </style>
 </head>
 <body>
@@ -454,29 +460,26 @@
       </div>
     </div>
 
-    <!-- Search card -->
-    <div class="hero-card">
-      <p class="hero-card-title feature-business" data-es>¿Qué servicio necesitas?</p>
-      <p class="hero-card-title feature-business" data-en>What service do you need?</p>
-      <p class="hero-card-title" data-es>Busca trabajadores disponibles</p>
-      <p class="hero-card-title" data-en>Find available workers</p>
-      <div class="search-type-toggle">
-        <button class="search-type-btn feature-business" id="toggle-biz" onclick="setSearchType('biz')" data-es>🏪 Negocios</button>
-        <button class="search-type-btn feature-business" id="toggle-biz-en" onclick="setSearchType('biz')" data-en>🏪 Businesses</button>
-        <button class="search-type-btn active" id="toggle-worker" onclick="setSearchType('worker')" data-es>👷 Trabajadores</button>
-        <button class="search-type-btn active" id="toggle-worker-en" onclick="setSearchType('worker')" data-en>👷 Job Seekers</button>
+    <!-- How it works -->
+    <div class="hero-card how-card">
+      <p class="hero-card-title"><span data-es>Cómo funciona</span><span data-en>How it works</span></p>
+      <div class="how-group">
+        <h3>🏗️ <span data-es>Para empresas</span><span data-en>For companies</span></h3>
+        <ol>
+          <li><span data-es>Envíenos el oficio, la cantidad, el pago y el alojamiento. No necesita cuenta.</span><span data-en>Send us the trade, headcount, pay and housing. No account needed.</span></li>
+          <li><span data-es>Reunimos candidatos que cumplan sus condiciones y se los presentamos.</span><span data-en>We gather candidates who match your terms and send them to you.</span></li>
+          <li><span data-es><strong>Paga una tarifa única solo cuando un trabajador empieza.</strong></span><span data-en><strong>You pay a one-time fee only when a worker starts.</strong></span></li>
+        </ol>
+        <a href="request-workers.html" class="how-link"><span data-es>Solicitar trabajadores →</span><span data-en>Request Workers →</span></a>
       </div>
-      <div class="search-wrap">
-        <input class="search-input" id="hero-search" type="text"
-          placeholder="Construction, warehouse, electrical..."
-          onkeydown="if(event.key==='Enter') doSearch()">
-        <button class="search-btn" onclick="doSearch()" data-es>Buscar</button>
-        <button class="search-btn" onclick="doSearch()" data-en>Search</button>
-      </div>
-      <div class="featured-biz">
-        <div class="featured-label" id="featured-label-es" data-es>Trabajadores destacados</div>
-        <div class="featured-label" id="featured-label-en" data-en>Featured workers</div>
-        <div id="featured-biz-list"></div>
+      <div class="how-group">
+        <h3>👷 <span data-es>Para trabajadores</span><span data-en>For workers</span></h3>
+        <ol>
+          <li><span data-es>Cree su perfil gratis.</span><span data-en>Create your free profile.</span></li>
+          <li><span data-es>Le contactamos por WhatsApp cuando haya un trabajo para usted.</span><span data-en>We contact you on WhatsApp when there is a job for you.</span></li>
+          <li><span data-es><strong>Los trabajadores no pagan nada.</strong></span><span data-en><strong>Workers pay nothing.</strong></span></li>
+        </ol>
+        <a href="register.html?type=staffing" class="how-link"><span data-es>Registrarse gratis →</span><span data-en>Register free →</span></a>
       </div>
     </div>
   </div>
