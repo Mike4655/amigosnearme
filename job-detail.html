@@ -85,7 +85,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="supabase-client.js?v=2"></script>
-<script src="job-config.js"></script>
+<script src="worker-trades.js?v=1"></script>
+<script src="job-config.js?v=2"></script>
 <script>
 var _job = null;
 
@@ -159,7 +160,7 @@ function renderJob(j, contact) {
       '<h1>' + (en ? j.title : (j.title_es || j.title)) + '</h1>' +
       '<div class="meta-grid">' +
         '<span class="meta-chip">📂 ' + cat + '</span>' +
-        '<span class="meta-chip">📍 ' + j.city + '</span>' +
+        '<span class="meta-chip">📍 ' + jobPlace(j) + '</span>' +
         (j.pay_range ? '<span class="meta-chip">💰 ' + j.pay_range + '</span>' : '') +
         '<span class="meta-chip">🕐 ' + wt + '</span>' +
       '</div>' +
@@ -284,7 +285,7 @@ async function loadJob() {
   // Fetch job WITHOUT contact fields (safe for all users)
   var { data, error } = await getSupabase()
     .from('jobs')
-    .select('id,title,title_es,category,city,pay_range,work_type,description,description_en,description_es,requirements,requirements_en,requirements_es,created_at,expires_at,posted_by_employer,employer_name,status,apply_url')
+    .select('id,title,title_es,category,city,state,pay_range,work_type,description,description_en,description_es,requirements,requirements_en,requirements_es,created_at,expires_at,posted_by_employer,employer_name,status,apply_url')
     .eq('id', id).single();
   if (error || !data) { window.location.href = 'jobs.html'; return; }
   _job = data;

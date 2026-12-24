@@ -92,7 +92,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="supabase-client.js?v=2"></script>
-<script src="job-config.js"></script>
+<script src="worker-trades.js?v=1"></script>
+<script src="job-config.js?v=2"></script>
 <script>
 var _allJobs = [];
 var _activeFilter = 'all';
@@ -144,7 +145,7 @@ function renderJobs(jobs) {
       '</div>' +
       '<div class="job-meta">' +
         '<span class="job-meta-item">📂 ' + cat + '</span>' +
-        '<span class="job-meta-item">📍 ' + j.city + '</span>' +
+        '<span class="job-meta-item">📍 ' + jobPlace(j) + '</span>' +
         (j.pay_range ? '<span class="job-meta-item">💰 ' + j.pay_range + '</span>' : '') +
         '<span class="job-meta-item">🕐 ' + wt + '</span>' +
       '</div>' +
@@ -168,7 +169,9 @@ function buildFilterButtons() {
   allBtn.dataset.cat = 'all';
   allBtn.onclick = function(){ filterJobs('all'); };
   row.appendChild(allBtn);
-  JOB_CATEGORIES.forEach(function(c) {
+  var present = [];
+  _allJobs.forEach(function(j){ if (present.indexOf(j.category) === -1) present.push(j.category); });
+  present.map(function(v){ return { value: v, en: jobCatLabel(v, 'en'), es: jobCatLabel(v, 'es') }; }).forEach(function(c) {
     var btn = document.createElement('button');
     btn.className = 'filter-btn' + (_activeFilter === c.value ? ' active' : '');
     btn.textContent = en ? c.en : c.es;

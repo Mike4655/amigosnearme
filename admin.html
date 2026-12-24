@@ -215,7 +215,9 @@
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-client.js?v=2"></script>
-<script src="job-config.js"></script>
+<script src="us-states.js?v=2"></script>
+<script src="worker-trades.js?v=1"></script>
+<script src="job-config.js?v=2"></script>
 </head>
 <body>
 
@@ -749,7 +751,9 @@
     </div>
 
     <div class="toolbar">
-      <input class="search-input" type="text" placeholder="Search by name..." onkeyup="filterWorkerTable()" id="wkr-search-box">
+      <input class="search-input" type="text" placeholder="Search by name or trade..." onkeyup="filterWorkerTable()" id="wkr-search-box">
+      <select class="filter-select" id="wkr-trade-filter" onchange="filterWorkerTable()"></select>
+      <select class="filter-select" id="wkr-state-filter" onchange="filterWorkerTable()"></select>
       <select class="filter-select" id="wkr-status-filter" onchange="filterWorkerTable()">
         <option value="">All Statuses</option>
         <option value="active">Active</option>
@@ -768,7 +772,8 @@
         <thead style="position:sticky;top:0;background:var(--c-surface);z-index:1">
           <tr>
             <th style="min-width:160px">Worker</th>
-            <th style="min-width:140px">Categories</th>
+            <th style="min-width:180px">Trades</th>
+            <th style="min-width:110px">State</th>
             <th style="min-width:180px">Login Email</th>
             <th style="min-width:130px">Contact</th>
             <th style="min-width:110px">Contacts (month)</th>
@@ -1031,7 +1036,11 @@
         </div>
         <div>
           <label style="font-size:12px;font-weight:500;color:var(--c-muted);display:block;margin-bottom:4px">City *</label>
-          <input id="job-city" type="text" value="Atlanta" style="width:100%;padding:9px 12px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font-body);background:var(--c-bg);color:var(--c-text);outline:none">
+          <input id="job-city" type="text" placeholder="City" style="width:100%;padding:9px 12px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font-body);background:var(--c-bg);color:var(--c-text);outline:none">
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:500;color:var(--c-muted);display:block;margin-bottom:4px">State *</label>
+          <select id="job-state" style="width:100%;padding:9px 12px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font-body);background:var(--c-bg);color:var(--c-text);outline:none"></select>
         </div>
         <div>
           <label style="font-size:12px;font-weight:500;color:var(--c-muted);display:block;margin-bottom:4px">Pay Range</label>
@@ -3305,6 +3314,12 @@ async function loadWorkers() {
   if (_workersLoaded) return;
   var sb = getSupabase();
   var tbody = document.getElementById('wkr-table-body');
+  var tradeSel = document.getElementById('wkr-trade-filter');
+  if (!tradeSel.options.length) {
+    fillCategorySelect(tradeSel, 'All Trades', function(c){ return c.en; });
+    tradeSel.querySelector('option[value="other"]').remove();
+    fillStateOptions(document.getElementById('wkr-state-filter'), 'All States');
+  }
 
   try {
     var now2 = new Date();
@@ -3313,7 +3328,7 @@ async function loadWorkers() {
     // workers + contact log 병렬 (contact log 실패해도 workers 표시)
     var [wkrRes, clRes2] = await Promise.allSettled([
       sb.from('businesses')
-        .select('id, owner_id, business_name, trade_name, categories, whatsapp_phone, account_status, profile_visible, priority_score, verified, created_at')
+        .select('id, owner_id, business_name, trade_name, staffing_types, staffing_type_other, service_area, whatsapp_phone, account_status, profile_visible, priority_score, verified, preferred_lang, created_at')
         .eq('is_worker', true)
         .order('created_at', { ascending: false }),
       sb.rpc('get_contact_log_admin')
@@ -3344,7 +3359,7 @@ async function loadWorkers() {
     document.getElementById('stat-wkr-visible').textContent   = visible;
 
     if (!workers.length) {
-      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--c-muted);padding:20px">No workers registered yet.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--c-muted);padding:20px">No workers registered yet.</td></tr>';
       _workersLoaded = true;
       return;
     }
@@ -3354,7 +3369,12 @@ async function loadWorkers() {
 
     tbody.innerHTML = workers.map(function(w, idx) {
       var name = w.business_name || w.trade_name || '(unnamed)';
-      var cats = (w.categories || []).map(function(c){ return CAT_LABELS[c]||c; }).join(', ') || '—';
+      var tradeKeys = (w.staffing_types || []).map(tradeKey);
+      var trades = tradeKeys.map(function(t){ return tradeLabel(t, true); });
+      if ((w.staffing_type_other || '').trim()) trades.push(w.staffing_type_other.trim());
+      var tradeText = trades.join(', ') || '—';
+      // no saved state = registered before state selection existed (Georgia only)
+      var wState = stateInArea(w.service_area) || 'Georgia';
       var loginEmail = wkrEmailMap[w.owner_id] || '—';
       var verBadge = w.verified
         ? '<span class="verified-badge">✅ Verified</span>'
@@ -3387,10 +3407,11 @@ async function loadWorkers() {
       var profToggleStyle = profVisible
         ? 'background:#fef3c7;color:#92400e'
         : 'background:var(--c-green-light);color:var(--c-green)';
-      return '<tr data-wkrstatus="'+escHtml(status)+'" data-wkrverify="'+(w.verified?'verified':'unverified')+'" data-wkrname="'+escHtml(name.toLowerCase())+'" data-bizid="'+escHtml(w.id)+'" data-bizname="'+escHtml(name)+'" data-loginemail="'+escHtml(loginEmail)+'" data-preflang="'+escHtml(w.preferred_lang||'es')+'" data-profvisible="'+(profVisible?'visible':'hidden')+'">'
+      return '<tr data-wkrstatus="'+escHtml(status)+'" data-wkrverify="'+(w.verified?'verified':'unverified')+'" data-wkrname="'+escHtml(name.toLowerCase())+'" data-bizid="'+escHtml(w.id)+'" data-trades="'+escHtml(tradeKeys.join(' '))+'" data-tradetext="'+escHtml(tradeText.toLowerCase())+'" data-state="'+escHtml(wState)+'" data-bizname="'+escHtml(name)+'" data-loginemail="'+escHtml(loginEmail)+'" data-preflang="'+escHtml(w.preferred_lang||'es')+'" data-profvisible="'+(profVisible?'visible':'hidden')+'">'
         + '<td><div class="biz-cell">'+thumbHtml
         + '<div><div class="biz-name">'+escHtml(name)+'</div></div></div></td>'
-        + '<td style="font-size:12px;color:var(--c-muted)">'+escHtml(cats)+'</td>'
+        + '<td style="font-size:12px;color:var(--c-muted)">'+escHtml(tradeText)+'</td>'
+        + '<td style="font-size:12px;color:var(--c-muted)">'+escHtml(wState)+'</td>'
         + '<td style="font-size:12px;color:var(--c-muted)">'+escHtml(loginEmail)+'</td>'
         + '<td>'+contactHtml+'</td>'
         + '<td style="text-align:center">'+cMonth+'</td>'
@@ -3408,14 +3429,14 @@ async function loadWorkers() {
     _workersLoaded = true;
   } catch(e) {
     console.error('[Admin] loadWorkers error:', e);
-    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--c-accent);padding:20px">Error loading workers.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--c-accent);padding:20px">Error loading workers.</td></tr>';
   }
 }
 
 function exportWorkersCSV() {
   var rows = document.querySelectorAll('#wkr-table-body tr[data-bizid]');
   if (!rows.length) { alert('No worker data to export.'); return; }
-  var headers = ['Name', 'Login Email', 'WhatsApp Phone', 'Categories', 'Status', 'Preferred Lang', 'Contacts (Month)', 'Contacts (Total)'];
+  var headers = ['Name', 'Login Email', 'WhatsApp Phone', 'Trades', 'State', 'Status', 'Preferred Lang', 'Contacts (Month)', 'Contacts (Total)'];
   var lines = [headers.join(',')];
   rows.forEach(function(row) {
     var name       = row.dataset.bizname || '';
@@ -3423,12 +3444,13 @@ function exportWorkersCSV() {
     var lang       = row.dataset.preflang || '';
     var status     = row.dataset.wkrstatus || '';
     var cells      = row.querySelectorAll('td');
-    var cats       = cells[1] ? cells[1].textContent.trim() : '';
-    var phone      = cells[3] ? cells[3].textContent.trim().replace('📱 ','') : '';
-    var cMonth     = cells[4] ? cells[4].textContent.trim() : '0';
-    var cTotal     = cells[5] ? cells[5].textContent.trim() : '0';
+    var trades     = cells[1] ? cells[1].textContent.trim() : '';
+    var state      = row.dataset.state || '';
+    var phone      = cells[4] ? cells[4].textContent.trim().replace('📱 ','') : '';
+    var cMonth     = cells[5] ? cells[5].textContent.trim() : '0';
+    var cTotal     = cells[6] ? cells[6].textContent.trim() : '0';
     var esc = function(v){ return '"' + String(v).replace(/"/g,'""') + '"'; };
-    lines.push([esc(name), esc(email), esc(phone), esc(cats), esc(status), esc(lang), esc(cMonth), esc(cTotal)].join(','));
+    lines.push([esc(name), esc(email), esc(phone), esc(trades), esc(state), esc(status), esc(lang), esc(cMonth), esc(cTotal)].join(','));
   });
   var bom = '﻿';
   var blob = new Blob([bom + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
@@ -3484,10 +3506,14 @@ function filterWorkerTable() {
     var name = row.dataset.wkrname || '';
     var st   = row.dataset.wkrstatus || '';
     var pv   = row.dataset.profvisible || '';
+    var trade = document.getElementById('wkr-trade-filter').value;
+    var state = document.getElementById('wkr-state-filter').value;
     var show = true;
-    if (q && name.indexOf(q) === -1) show = false;
+    if (q && name.indexOf(q) === -1 && (row.dataset.tradetext || '').indexOf(q) === -1) show = false;
     if (status && st !== status) show = false;
     if (vis && pv !== vis) show = false;
+    if (trade && (row.dataset.trades || '').split(' ').indexOf(trade) === -1) show = false;
+    if (state && row.dataset.state !== state) show = false;
     row.style.display = show ? '' : 'none';
   });
 }
@@ -3548,11 +3574,8 @@ var _jobsList = [];
 function buildJobCategorySelect() {
   var sel = document.getElementById('job-category');
   if (!sel || sel.options.length > 1) return;
-  JOB_CATEGORIES.forEach(function(c) {
-    var opt = document.createElement('option');
-    opt.value = c.value; opt.textContent = c.en;
-    sel.appendChild(opt);
-  });
+  fillCategorySelect(sel, 'Select…', function(c){ return c.en; });
+  fillStateCodeOptions(document.getElementById('job-state'), 'Select…');
 }
 
 async function loadJobs() {
@@ -3595,7 +3618,7 @@ async function loadJobs() {
       '<td style="padding:11px 16px;font-size:13px;font-weight:500">' + (j.title||'—') + '</td>' +
       '<td style="padding:11px 8px;font-size:11px;font-family:monospace;color:var(--c-muted)">' + j.id.slice(0,8).toUpperCase() + '</td>' +
       '<td style="padding:11px 8px;font-size:12px;color:var(--c-muted)">' + jobCatLabel(j.category,'en') + '</td>' +
-      '<td style="padding:11px 8px;font-size:12px;color:var(--c-muted)">' + (j.city||'—') + '</td>' +
+      '<td style="padding:11px 8px;font-size:12px;color:var(--c-muted)">' + (jobPlace(j)||'—') + '</td>' +
       '<td style="padding:11px 8px;font-size:12px">' + (j.pay_range||'—') + '</td>' +
       '<td style="padding:11px 8px;font-size:12px;color:var(--c-muted)">' + jobWorkLabel(j.work_type,'en') + '</td>' +
       '<td style="padding:11px 8px">' + sourceCell + '</td>' +
@@ -3622,12 +3645,13 @@ async function saveJob() {
   var requirements_es = document.getElementById('job-requirements-es').value.trim();
   var description_en = document.getElementById('job-description-en').value.trim();
   var description_es = document.getElementById('job-description-es').value.trim();
-  if (!title || !category || !city) { alert('Title, category, and city are required.'); return; }
+  var state = document.getElementById('job-state').value;
+  if (!title || !category || !city || !state) { alert('Title, category, city, and state are required.'); return; }
   var expiresVal = document.getElementById('job-expires').value;
   var expires_at = expiresVal ? new Date(expiresVal + 'T12:00:00').toISOString() : null;
   var apply_url = (document.getElementById('job-apply-url').value || '').trim() || null;
   if (apply_url && !/^https?:\/\//i.test(apply_url)) { alert('Apply URL must start with http:// or https://'); return; }
-  var payload = { title, title_es, category, city, pay_range, work_type, requirements_en, requirements_es, description_en, description_es, expires_at, apply_url };
+  var payload = { title, title_es, category, city, state, pay_range, work_type, requirements_en, requirements_es, description_en, description_es, expires_at, apply_url };
   var sb = getSupabase();
   var error;
   if (id) {
@@ -3650,7 +3674,8 @@ function editJob(id) {
   document.getElementById('job-edit-id').value = j.id;
   document.getElementById('job-title').value = j.title || '';
   document.getElementById('job-title-es').value = j.title_es || '';
-  document.getElementById('job-category').value = j.category || '';
+  setCategoryValue(document.getElementById('job-category'), j.category);
+  document.getElementById('job-state').value = j.state || '';
   document.getElementById('job-city').value = j.city || '';
   document.getElementById('job-pay').value = j.pay_range || '';
   document.getElementById('job-worktype').value = j.work_type || 'gig';
@@ -3669,7 +3694,8 @@ function clearJobForm() {
   document.getElementById('job-title').value = '';
   document.getElementById('job-title-es').value = '';
   document.getElementById('job-category').value = '';
-  document.getElementById('job-city').value = 'Atlanta';
+  document.getElementById('job-city').value = '';
+  document.getElementById('job-state').value = '';
   document.getElementById('job-pay').value = '';
   document.getElementById('job-worktype').value = 'gig';
   document.getElementById('job-expires').value = '';

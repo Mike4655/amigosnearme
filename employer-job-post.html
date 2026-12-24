@@ -145,19 +145,7 @@
             <span data-es>Categoría <span class="req">*</span></span>
             <span data-en>Category <span class="req">*</span></span>
           </div>
-          <select id="f-category" class="form-input">
-            <option value="">—</option>
-            <option value="kitchen">Kitchen / Cocina</option>
-            <option value="construction">Construction / Construcción</option>
-            <option value="moving">Moving / Mudanzas</option>
-            <option value="cleaning">Cleaning / Limpieza</option>
-            <option value="landscaping">Landscaping</option>
-            <option value="painting">Painting / Pintura</option>
-            <option value="plumbing">Plumbing / Plomería</option>
-            <option value="electrical">Electrical / Electricidad</option>
-            <option value="other_general_labor">General Labor / Mano de obra</option>
-            <option value="other">Other / Otro</option>
-          </select>
+          <select id="f-category" class="form-input"></select>
           <div class="err-msg" id="err-category">
             <span data-es>Requerido</span><span data-en>Required</span>
           </div>
@@ -191,7 +179,7 @@
           <div class="field-label">
             <span data-es>Estado</span><span data-en>State</span>
           </div>
-          <input type="text" id="f-state" class="form-input" placeholder="e.g. GA" maxlength="2">
+          <select id="f-state" class="form-input"></select>
         </div>
       </div>
 
@@ -306,8 +294,12 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-client.js?v=2"></script>
-<script src="job-config.js"></script>
+<script src="us-states.js?v=2"></script>
+<script src="worker-trades.js?v=1"></script>
+<script src="job-config.js?v=2"></script>
 <script>
+fillCategorySelect(document.getElementById('f-category'), '—', function(c){ return c.en + ' / ' + c.es; });
+fillStateCodeOptions(document.getElementById('f-state'), '—');
 var _bizId = null;
 var _empName = null;
 
@@ -385,7 +377,7 @@ async function loadJobForEdit(jobId) {
 
   document.getElementById('f-title').value = j.title || '';
   document.getElementById('f-title-es').value = j.title_es || '';
-  document.getElementById('f-category').value = j.category || '';
+  setCategoryValue(document.getElementById('f-category'), j.category);
   document.getElementById('f-work-type').value = j.work_type || '';
   document.getElementById('f-city').value = j.city || '';
   document.getElementById('f-state').value = j.state || '';
