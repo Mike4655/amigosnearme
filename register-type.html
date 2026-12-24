@@ -138,15 +138,15 @@
       <div class="choice-desc" data-en>Browse job postings and view employer contact info as a registered member. At the last step of sign-up, you can optionally join our WhatsApp group to get notified when new jobs are posted.</div>
     </a>
 
-    <a href="login.html?type=employer" class="choice-card" id="card-employer">
+    <a href="request-workers.html" class="choice-card" id="card-employer">
       <span class="choice-arrow">→</span>
       <div class="choice-icon">🏗️</div>
       <span class="choice-tag" style="background:var(--c-amber-light);color:var(--c-amber)" data-es>Empleador</span>
       <span class="choice-tag" style="background:var(--c-amber-light);color:var(--c-amber)" data-en>Employer</span>
       <div class="choice-title" data-es>Busco personal / trabajadores</div>
       <div class="choice-title" data-en>I'm looking for workers / staff</div>
-      <div class="choice-desc" data-es>Publica ofertas de empleo y recibe solicitudes directamente de candidatos. También puedes solicitar trabajadores registrados a través de AmigosNearMe.</div>
-      <div class="choice-desc" data-en>Post jobs and receive applications directly from candidates. You can also request registered workers through AmigosNearMe.</div>
+      <div class="choice-desc" data-es>Sin crear cuenta. Díganos cuántos trabajadores necesita y sus condiciones.</div>
+      <div class="choice-desc" data-en>No account needed. Tell us how many workers you need and your terms.</div>
     </a>
   </div>
 
@@ -175,7 +175,6 @@ document.addEventListener('DOMContentLoaded', function() {
     var employer  = document.getElementById('card-employer');
     if (business) business.href = 'register.html?type=business&returnTo=' + enc;
     if (staffing) staffing.href = 'register.html?type=staffing&returnTo=' + enc;
-    if (employer) employer.href = 'login.html?type=employer&returnTo=' + enc;
   }
 });
 </script>

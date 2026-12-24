@@ -219,7 +219,7 @@
 <script src="worker-trades.js?v=2"></script>
 <script src="job-config.js?v=2"></script>
 <script src="admin-leads.js?v=3"></script>
-<script src="admin-placements.js?v=2"></script>
+<script src="admin-placements.js?v=3"></script>
 </head>
 <body>
 
@@ -1068,7 +1068,7 @@
       <label style="font-size:12px">FEE PER HIRE – HELPER ($) <input class="search-input" style="min-width:130px" type="number" id="req-fee_helper" placeholder="$" min="0" step="0.01"></label>
       <label style="font-size:12px">FEE PER HIRE – EXPERT ($) <input class="search-input" style="min-width:130px" type="number" id="req-fee_expert" placeholder="$" min="0" step="0.01"></label>
       <input class="search-input" style="min-width:150px" type="text" id="req-form_url" placeholder="Application form link">
-      <select class="filter-select" id="req-status"><option value="open">Open</option><option value="filled">Filled</option><option value="closed">Closed</option></select>
+      <select class="filter-select" id="req-status"><option value="new">New</option><option value="open">Open</option><option value="filled">Filled</option><option value="closed">Closed</option></select>
       <input class="search-input" style="min-width:150px" type="text" id="req-notes" placeholder="Notes">
       <label style="font-size:13px"><input type="checkbox" id="req-agreement"> Fee agreement signed</label>
       <button class="btn-save" id="req-save" onclick="saveRequest()">Add request</button>

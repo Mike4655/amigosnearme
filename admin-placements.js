@@ -1,7 +1,7 @@
 // Admin "Placements" tab: sub-contractor requests -> candidates -> started -> fee paid.
 // Needs worker-trades.js, us-states.js, job-config.js, admin-leads.js (normalizePhone) and escHtml().
 
-var REQ_STATUSES = { open: 'Open', filled: 'Filled', closed: 'Closed' };
+var REQ_STATUSES = { new: '🔔 New (from website)', open: 'Open', filled: 'Filled', closed: 'Closed' };
 var STAGES = { candidate: 'Candidate', applied: 'Applied', sent: 'Sent to company', interview: 'Interview',
                started: 'Started work', invoiced: 'Invoiced', paid: 'Paid', rejected: 'Rejected' };
 var REQ_FIELDS = ['company_name','contact_name','contact_phone','contact_email','trade','headcount','pay_rate','housing_provided','daily_allowance','state','city','start_date','end_date','fee_helper','fee_expert','form_url','status','notes'];
@@ -56,7 +56,20 @@ async function loadPlacements() {
   });
   _people = Object.values(byPhone);
   renderRequests();
+  showNewRequests(_reqs.filter(function(r){ return r.status === 'new'; }).length);
 }
+
+function showNewRequests(n) {
+  var link = $id('nav-placements');
+  link.lastChild.textContent = ' Placements' + (n ? ' (' + n + ' new)' : '');
+}
+
+// count new website requests as soon as the admin page opens
+async function checkNewRequests() {
+  var res = await getSupabase().from('staff_requests').select('id').eq('status', 'new');
+  if (!res.error) showNewRequests(res.data.length);
+}
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('load', function(){ setTimeout(checkNewRequests, 1500); });
 
 // registered workers store the state name at the end of service_area; none means Georgia
 function memberState(area) {
@@ -81,7 +94,7 @@ function renderRequests() {
       td + 'Helper ' + (r.fee_helper == null ? '—' : money(r.fee_helper)) + '<br>Expert ' + (r.fee_expert == null ? '—' : money(r.fee_expert)) + '</td>' +
       td + (r.agreement_signed ? '✅ Signed' : '⚠️ Not signed') + '</td>' +
       td + s.total + ' / ' + s.sent + ' / ' + s.started + '</td>' +
-      td + money(s.due) + ' / ' + money(s.paid) + '</td>' + td + e(REQ_STATUSES[r.status]) + '</td>' +
+      td + money(s.due) + ' / ' + money(s.paid) + '</td>' + td + e(REQ_STATUSES[r.status]) + (r.notes ? '<div style="color:var(--c-muted);max-width:180px">' + e(r.notes) + '</div>' : '') + '</td>' +
       td + '<button class="btn-save" onclick="openRequest(this)">Candidates</button> ' +
         '<button class="btn-save" onclick="editRequest(this)">Edit</button> ' +
         '<button class="btn-suspend" onclick="deleteRequest(this)">Delete</button></td></tr>';
