@@ -48,16 +48,33 @@ function leadTradeKey(value) {
   }) || null;
 }
 
-// The team survey (e.g. SECA) has other questions: name, phone, role, crew counts, comments.
-var SURVEY_ROLES = { welder: 'welding', 'pipe fitter': 'plumbing', helper: 'construction_laborer' };
+// Team surveys (e.g. SECA) ask other questions than the sign-up form.
+var SURVEY_ROLES = { welder: 'welding', 'pipe fitter': 'plumbing', helper: 'construction_laborer', laborer: 'construction_laborer' };
+var MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
 function surveyRoleKey(role) {
   var en = String(role || '').split(' / ').pop().trim().toLowerCase();
   return SURVEY_ROLES[en] || leadTradeKey(role);
 }
+function isSurvey(head) {
+  return head.some(function(h){ return h.indexOf('your own role') !== -1 || h.indexOf('/ position') !== -1; });
+}
 function surveyToLeads(head, rows) {
-  var col = function(f) { return head.findIndex(function(h){ return h.indexOf(f) !== -1; }); };
-  var at = { time: col('timestamp'), name: col('/ name'), phone: col('/ phone'), role: col('your own role'), accept: col('/ confirmation'), comment: col('/ comments') };
-  var crew = head.map(function(h, i) { var m = h.indexOf('how many people') !== -1 && h.match(/\[[^\]]*\/\s*([^\]]+)\]/); return m ? { i: i, label: m[1].trim() } : null; }).filter(Boolean);
+  var col = function() {
+    var f = Array.prototype.slice.call(arguments);
+    return head.findIndex(function(h){ return f.some(function(x){ return h.indexOf(x) !== -1; }); });
+  };
+  var at = { time: col('timestamp'), name: col('/ name'), phone: col('/ phone'), role: col('your own role', '/ position'),
+    accept: col('/ confirmation'), comment: col('/ comments'), pay: col('desired hourly'), bring: col('how many workers can you bring'),
+    auth: col('legally authorized'), state: col('state of residence'), alerts: col('job alerts') };
+  var crew = [], months = [];
+  head.forEach(function(h, i) {
+    var bracket = (h.match(/\[([^\]]*)\]/) || [])[1];
+    if (!bracket) return;
+    var parts = bracket.split('/').map(function(x){ return x.trim(); });
+    if (h.indexOf('how many people') !== -1) crew.push({ i: i, label: parts[parts.length - 1] });
+    var month = parts.find(function(x){ return MONTHS.indexOf(x) !== -1; });
+    if (month && h.indexOf('availab') !== -1) months.push({ i: i, month: month });
+  });
   var byPhone = {}, skipped = 0, duplicates = 0;
   rows.forEach(function(r) {
     if (!r.some(function(v){ return v.trim(); })) return;
@@ -66,22 +83,48 @@ function surveyToLeads(head, rows) {
     if (!phone) { skipped++; return; }
     if (byPhone[phone]) duplicates++;
     var role = get(at.role), comment = get(at.comment);
-    // the survey asks for no messaging or sharing consent, so neither is assumed
+    var bring = get(at.bring);
+    // the form can hold the month grid twice, with only one of them filled in
+    var full = [], part = [];
+    months.forEach(function(m) {
+      var v = get(m.i);
+      if (!v) return;
+      var label = m.month.slice(0, 1).toUpperCase() + m.month.slice(1, 3);
+      if (/full month/i.test(v)) full.push(label); else part.push(label + ': ' + v.split(' / ').pop());
+    });
+    var history = [at.accept >= 0 && (get(at.accept) ? 'Accepts skill, pay and housing conditions' : 'Conditions not confirmed'), comment && 'Comment: ' + comment].filter(Boolean).join(' · ');
     byPhone[phone] = { phone: phone, full_name: get(at.name), submitted_at: get(at.time),
       main_trade: role, main_trade_key: surveyRoleKey(role),
+      state: get(at.state), pay: get(at.pay), work_auth: get(at.auth),
+      start_when: [full.length && 'Full month: ' + full.join(', '), part.join(', ')].filter(Boolean).join(' · '),
       crew_leader: /team leader/i.test(role) ? 'Yes' : '',
-      crew_size: crew.map(function(c){ return c.label + ': ' + (get(c.i) || '0'); }).join(', '),
-      history: ['Team survey', get(at.accept) ? 'accepts skill, pay and housing conditions' : 'conditions not confirmed', comment && 'Comment: ' + comment].filter(Boolean).join(' · '),
-      consent_msg: false, consent_share: false };
+      crew_size: bring ? 'Can bring: ' + bring : crew.map(function(c){ return c.label + ': ' + (get(c.i) || '0'); }).join(', '),
+      history: history,
+      // job alerts is a yes to messages; no survey asks to share details with a company
+      consent_msg: /^s[ií]/i.test(get(at.alerts)), consent_share: false };
   });
   return { leads: Object.values(byPhone), skipped: skipped, duplicates: duplicates, survey: true };
+}
+
+// a survey fills only the blanks of someone already on the list
+var SURVEY_COLUMNS = ['phone','full_name','submitted_at','main_trade','main_trade_key','state','pay','work_auth','start_when','crew_leader','crew_size','history','consent_msg','consent_share'];
+function mergeSurvey(leads, existing) {
+  var old = {};
+  existing.forEach(function(x){ old[x.phone] = x; });
+  return leads.map(function(l) {
+    var o = old[l.phone] || {}, row = {};
+    SURVEY_COLUMNS.forEach(function(c) {
+      row[c] = c.indexOf('consent_') === 0 ? !!(o[c] || l[c]) : (o[c] || l[c] || null);
+    });
+    return row;
+  });
 }
 
 function csvToLeads(text) {
   var rows = parseCSV(text);
   if (rows.length < 2) throw new Error('The file has no responses.');
   var head = rows[0].map(function(h){ return h.toLowerCase(); });
-  if (head.some(function(h){ return h.indexOf('your own role') !== -1; })) return surveyToLeads(head, rows.slice(1));
+  if (isSurvey(head)) return surveyToLeads(head, rows.slice(1));
   var index = {};
   Object.keys(LEAD_COLUMNS).forEach(function(col) {
     index[col] = head.findIndex(function(h) { return LEAD_COLUMNS[col].some(function(f){ return h.indexOf(f) !== -1; }); });
@@ -131,12 +174,18 @@ async function uploadLeads(input) {
     var parsed = csvToLeads(await file.text());
     if (!parsed.leads.length) throw new Error('No rows with a valid phone number.');
     // status and notes are not in the payload, so re-uploading keeps them
-    // a survey only adds new people, so it never wipes a fuller sign-up record or its consent
-    var res = await getSupabase().from('worker_leads').upsert(parsed.leads, { onConflict: 'phone', ignoreDuplicates: !!parsed.survey }).select('phone');
+    var rows = parsed.leads, already = 0;
+    if (parsed.survey) {
+      var old = await getSupabase().from('worker_leads').select('*').in('phone', rows.map(function(l){ return l.phone; }));
+      if (old.error) throw old.error;
+      already = old.data.length;
+      rows = mergeSurvey(rows, old.data);
+    }
+    // status and notes are not in the payload, so re-uploading keeps them
+    var res = await getSupabase().from('worker_leads').upsert(rows, { onConflict: 'phone' });
     if (res.error) throw res.error;
-    var already = parsed.leads.length - res.data.length;
-    leadMessage('✓ ' + res.data.length + ' applicants saved' +
-      (already ? ', ' + already + ' already on the list (not changed)' : '') +
+    leadMessage('✓ ' + rows.length + ' applicants saved' +
+      (already ? ' (' + already + ' were already on the list: only blank fields filled)' : '') +
       (parsed.duplicates ? ', ' + parsed.duplicates + ' duplicate responses merged' : '') +
       (parsed.skipped ? ', ' + parsed.skipped + ' skipped (no phone number)' : ''));
     await loadLeads();
