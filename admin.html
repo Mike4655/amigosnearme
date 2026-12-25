@@ -219,7 +219,7 @@
 <script src="worker-trades.js?v=2"></script>
 <script src="job-config.js?v=2"></script>
 <script src="admin-leads.js?v=3"></script>
-<script src="admin-placements.js?v=6"></script>
+<script src="admin-placements.js?v=7"></script>
 </head>
 <body>
 
@@ -1057,6 +1057,7 @@
       <input class="search-input" style="min-width:150px" type="text" id="req-contact_phone" placeholder="Contact phone">
       <input class="search-input" style="min-width:150px" type="text" id="req-contact_email" placeholder="Contact email">
       <select class="filter-select" id="req-trade"></select>
+      <input class="search-input" style="min-width:150px;display:none" type="text" id="req-trade_other" placeholder="Other trade name" maxlength="80">
       <input class="search-input" style="min-width:130px" type="number" id="req-headcount" placeholder="Headcount" min="0" step="0.01">
       <label style="font-size:12px">SERVICE <select class="search-input" style="min-width:130px" id="req-service_type"><option value="direct">Direct hire</option><option value="staffing">Staffing</option></select></label>
       <label style="font-size:12px">PAY ($/HR) <input class="search-input" style="min-width:130px" type="number" id="req-pay_rate" placeholder="$ / hr" min="0" step="0.01"></label>

@@ -4,7 +4,7 @@
 var REQ_STATUSES = { new: '🔔 New (from website)', open: 'Open', filled: 'Filled', closed: 'Closed' };
 var STAGES = { candidate: 'Candidate', applied: 'Applied', sent: 'Sent to company', interview: 'Interview',
                started: 'Started work', invoiced: 'Invoiced', paid: 'Paid', rejected: 'Rejected' };
-var REQ_FIELDS = ['company_name','contact_name','contact_phone','contact_email','service_type','trade','headcount','pay_rate','housing_provided','daily_allowance','state','city','start_date','end_date','fee_helper','fee_expert','form_url','status','notes'];
+var REQ_FIELDS = ['company_name','contact_name','contact_phone','contact_email','service_type','trade','trade_other','headcount','pay_rate','housing_provided','daily_allowance','state','city','start_date','end_date','fee_helper','fee_expert','form_url','status','notes'];
 var _reqs = [], _places = [], _people = [], _reqId = null, _editId = null, _groupFor = null;
 // shared by every trade of one company request
 var GROUP_FIELDS = ['service_type','company_name','contact_name','contact_phone','contact_email','agreement_signed'];
@@ -22,6 +22,11 @@ function toggleFeeFields() {
   var off = $id('req-service_type').value === 'staffing';
   ['fee_helper','fee_expert'].forEach(function(f){ $id('req-' + f).closest('label').style.display = off ? 'none' : ''; });
 }
+function tradeName(r) {
+  if (r.trade === 'other' && r.trade_other) return r.trade_other;
+  return TRADE_LABELS[r.trade] ? TRADE_LABELS[r.trade].en : r.trade;
+}
+function toggleOtherTrade() { $id('req-trade_other').style.display = $id('req-trade').value === 'other' ? '' : 'none'; }
 function currentRequest() { return _reqs.find(function(r){ return r.id === _reqId; }); }
 
 function summarize(list) {
@@ -43,7 +48,9 @@ async function loadPlacements() {
     fillStateCodeOptions($id('req-state'), 'State…');
   }
   $id('req-service_type').onchange = toggleFeeFields;
+  $id('req-trade').onchange = toggleOtherTrade;
   toggleFeeFields();
+  toggleOtherTrade();
   var sb = getSupabase();
   var r = await sb.from('staff_requests').select('*').order('created_at', { ascending: false });
   var p = await sb.from('placements').select('*').order('created_at', { ascending: true });
@@ -104,7 +111,7 @@ function renderRequests() {
     var part = same.length > 1 ? '<div style="color:var(--c-accent)">Trade ' + (same.indexOf(r) + 1) + ' of ' + same.length + '</div>' : '';
     return '<tr data-id="' + e(r.id) + '"' + (r.id === _reqId ? ' style="background:var(--c-green-light)"' : '') + '>' +
       td + '<strong>' + e(r.company_name) + '</strong><div style="color:var(--c-muted)">' + e(r.contact_name) + ' ' + e(r.contact_phone) + '</div>' + part + '</td>' +
-      td + e(r.trade && TRADE_LABELS[r.trade] ? TRADE_LABELS[r.trade].en : r.trade) + ' × ' + e(r.headcount || '?') +
+      td + e(tradeName(r)) + ' × ' + e(r.headcount || '?') +
         '<div style="color:var(--c-muted)">' + e([r.city, r.state].filter(Boolean).join(', ')) + '</div></td>' +
       td + (r.service_type === 'staffing' ? '<b>STAFFING</b><br>' : '<b>Direct hire</b><br>') + (r.pay_rate == null ? '—' : money(r.pay_rate) + '/hr') + '<div style="color:var(--c-muted)">Housing: ' +
         (r.housing_provided == null ? '—' : r.housing_provided ? 'Y' : 'N') + ' · Allowance: ' + (r.daily_allowance == null ? '—' : money(r.daily_allowance) + '/day') + '</div></td>' +
@@ -135,6 +142,7 @@ function clearRequestForm() {
   REQ_FIELDS.forEach(function(f){ $id('req-' + f).value = f === 'status' ? 'open' : f === 'service_type' ? 'direct' : ''; });
   $id('req-agreement').checked = false;
   $id('req-save').textContent = 'Add request';
+  toggleOtherTrade();
   toggleFeeFields();
 }
 
@@ -145,6 +153,7 @@ function editRequest(el) {
   REQ_FIELDS.forEach(function(f){ $id('req-' + f).value = r[f] == null ? '' : r[f]; });
   $id('req-agreement').checked = !!r.agreement_signed;
   $id('req-save').textContent = 'Save changes';
+  toggleOtherTrade();
   toggleFeeFields();
   $id('req-company_name').focus();
 }
@@ -154,8 +163,9 @@ function addTrade(el) {
   var r = _reqs.find(function(x){ return x.id === rowId(el); });
   editRequest(el);
   _editId = null;
-  ['trade','headcount','pay_rate','housing_provided','daily_allowance','fee_helper','fee_expert'].forEach(function(f){ $id('req-' + f).value = ''; });
+  ['trade','trade_other','headcount','pay_rate','housing_provided','daily_allowance','fee_helper','fee_expert'].forEach(function(f){ $id('req-' + f).value = ''; });
   $id('req-save').textContent = 'Add trade for ' + r.company_name;
+  toggleOtherTrade();
   $id('req-trade').focus();
 }
 
@@ -165,6 +175,7 @@ async function saveRequest() {
   if (data.housing_provided) data.housing_provided = data.housing_provided === 'true';
   if (data.start_date && data.end_date && data.end_date < data.start_date) { plMessage('Finish date is before the start date.', true); return; }
   data.agreement_signed = $id('req-agreement').checked;
+  if (data.trade !== 'other') data.trade_other = null;
   if (data.service_type === 'staffing') { data.fee_helper = null; data.fee_expert = null; }
   if (!data.company_name) { plMessage('Company name is required.', true); return; }
   var sb = getSupabase().from('staff_requests');
@@ -195,7 +206,7 @@ async function deleteRequest(el) {
 function openRequest(el) {
   _reqId = rowId(el);
   var r = currentRequest();
-  $id('pick-trade').checked = !!(r.trade && TRADE_LABELS[r.trade]);
+  $id('pick-trade').checked = !!(r.trade && r.trade !== 'other' && TRADE_LABELS[r.trade]);
   $id('pick-state').checked = false;
   $id('pick-search').value = '';
   renderRequests();
@@ -208,7 +219,7 @@ function renderCandidates() {
   var e = function(v){ return escHtml(v == null ? '' : String(v)); };
   var td = '<td style="font-size:12px;vertical-align:top">';
   var mine = _places.filter(function(p){ return p.request_id === r.id; });
-  $id('pl-title').textContent = 'Candidates — ' + r.company_name + (TRADE_LABELS[r.trade] ? ' · ' + TRADE_LABELS[r.trade].en : '');
+  $id('pl-title').textContent = 'Candidates — ' + r.company_name + (r.trade ? ' · ' + tradeName(r) : '');
   $id('cand-table-body').innerHTML = mine.map(function(p) {
     var options = Object.keys(STAGES).map(function(k){ return '<option value="' + k + '"' + (p.stage === k ? ' selected' : '') + '>' + STAGES[k] + '</option>'; }).join('');
     return '<tr data-id="' + e(p.id) + '">' +

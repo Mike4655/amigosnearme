@@ -5,7 +5,7 @@ function setLang(lang) {
   try { localStorage.setItem('anm-lang', lang); } catch (e) {}
 }
 var FIELDS = ['company_name','contact_name','contact_phone','contact_email','state','city','start_date','end_date','notes'];
-var LINE_FIELDS = ['trade','headcount','pay_rate','housing_provided','daily_allowance'];
+var LINE_FIELDS = ['trade','trade_other','headcount','pay_rate','housing_provided','daily_allowance'];
 var MAX_LINES = 10;
 
 // one block per trade: its own headcount, pay, housing and allowance
@@ -18,12 +18,20 @@ function addLine() {
   line.className = 'line';
   line.innerHTML =
     '<label>' + t('Oficio *', 'Trade *') + '<select data-f="trade" required></select></label>' +
+    '<label style="display:none">' + t('Escriba el oficio *', 'Type the trade *') + '<input data-f="trade_other" type="text" maxlength="80" disabled></label>' +
     '<label>' + t('Cuántos trabajadores *', 'Number of workers *') + '<input data-f="headcount" type="number" min="1" max="999" required></label>' +
     '<label>PAY ($ / HR) *<input data-f="pay_rate" ' + num + ' required></label>' +
     '<label>HOUSING (Y/N) *<select data-f="housing_provided" required><option value="">—</option><option value="true">Y</option><option value="false">N</option></select></label>' +
     '<label>DAILY ALLOWANCE ($ / DAY)<input data-f="daily_allowance" ' + num + '></label>' +
     '<button type="button" class="remove">' + t('Quitar', 'Remove') + '</button>';
   fillCategorySelect(line.querySelector('select'), '—', function(c){ return c.en + ' / ' + c.es; });
+  // "Other": the company types the trade name
+  var sel = line.querySelector('select'), other = line.querySelector('[data-f="trade_other"]');
+  sel.addEventListener('change', function() {
+    var on = sel.value === 'other';
+    other.parentNode.style.display = on ? '' : 'none';
+    other.disabled = !on; other.required = on;
+  });
   line.querySelector('.remove').onclick = function() { line.remove(); showRemove(); };
   box.appendChild(line);
   showRemove();
@@ -80,7 +88,7 @@ async function sendRequest(ev) {
     return say('La fecha final es anterior a la fecha de inicio.', 'The finish date is before the start date.');
   data.service_type = serviceType();
   data.lines = readLines();
-  var trades = data.lines.map(function(l){ return l.trade; });
+  var trades = data.lines.map(function(l){ return l.trade === 'other' ? 'other:' + String(l.trade_other || '').toLowerCase() : l.trade; });
   if (new Set(trades).size !== trades.length)
     return say('Cada oficio debe aparecer una sola vez.', 'Each trade can be listed only once.');
   btn.disabled = true;
@@ -93,8 +101,8 @@ async function sendRequest(ev) {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
     body: JSON.stringify(Object.assign({ _subject: 'Worker request: ' + data.company_name }, data, {
       lines: data.lines.map(function(l) {
-        if (data.service_type === 'staffing') return l.trade + ' x' + l.headcount;
-        return l.trade + ' x' + l.headcount + ', $' + l.pay_rate + '/hr, housing ' + (l.housing_provided === 'true' ? 'Y' : 'N') + ', allowance ' + (l.daily_allowance ? '$' + l.daily_allowance + '/day' : '-');
+        if (data.service_type === 'staffing') return (l.trade_other || l.trade) + ' x' + l.headcount;
+        return (l.trade_other || l.trade) + ' x' + l.headcount + ', $' + l.pay_rate + '/hr, housing ' + (l.housing_provided === 'true' ? 'Y' : 'N') + ', allowance ' + (l.daily_allowance ? '$' + l.daily_allowance + '/day' : '-');
       }).join(' | ')
     }))
   }).catch(function(){});   // the request is already saved
