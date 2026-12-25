@@ -221,7 +221,7 @@
 <script src="worker-trades.js?v=2"></script>
 <script src="job-config.js?v=2"></script>
 <script src="admin-leads.js?v=7"></script>
-<script src="admin-placements.js?v=12"></script>
+<script src="admin-placements.js?v=14"></script>
 </head>
 <body>
 
@@ -1082,8 +1082,8 @@
     <div id="pl-msg" style="font-size:13px;margin-bottom:8px"></div>
     <div class="table-card" style="overflow:auto;max-height:70vh"><table><thead><tr><th>Company</th><th>Need</th><th>Pay / Housing / Allowance</th><th>Start – Finish</th><th>Fee per hire</th><th>Agreement</th><th>Listed / Sent / Started</th><th>Due / Paid</th><th>Status</th><th></th></tr></thead><tbody id="req-table-body"></tbody></table></div>
     <div id="pl-detail" style="display:none;margin-top:20px">
-      <div class="toolbar"><strong id="pl-title"></strong><button class="btn-save" onclick="exportShareList()">⬇️ List for company (CSV)</button></div>
-      <div class="table-card" style="overflow:auto;max-height:420px"><table><thead><tr><th>Name</th><th>Trade</th><th>WhatsApp</th><th>Consent</th><th>Stage</th><th>Level</th><th>Start</th><th>Fee ($)</th><th>Notes</th><th></th></tr></thead><tbody id="cand-table-body"></tbody></table></div>
+      <div class="toolbar"><strong id="pl-title"></strong><button class="btn-save" onclick="exportShareList()">⬇️ This trade (CSV)</button> <button class="btn-save" onclick="exportAllTrades()">⬇️ All trades (CSV)</button> <span style="font-size:12px;margin-left:12px">OK to share, all trades:</span> <button class="btn-save" onclick="setShareAll(true, true)">✔ Check all</button> <button class="btn-save" onclick="setShareAll(false, true)">✖ Uncheck all</button></div>
+      <div class="table-card" style="overflow:auto;max-height:420px"><table><thead><tr><th>Name</th><th>Trade</th><th>WhatsApp</th><th><label><input type="checkbox" id="share-all" onchange="setShareAll(this.checked, false)"> Consent (all)</label></th><th>Stage</th><th>Level</th><th>Start</th><th>Fee ($)</th><th>Notes</th><th></th></tr></thead><tbody id="cand-table-body"></tbody></table></div>
       <div style="font-weight:600;margin:16px 0 6px">Add from Form Leads and registered workers</div>
       <div class="toolbar"><input class="search-input" id="pick-search" placeholder="Search name or phone" oninput="renderPicker()">
         <label style="font-size:12px"><input type="checkbox" id="pick-trade" onchange="renderPicker()"> Same trade only</label>
