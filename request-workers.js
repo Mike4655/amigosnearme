@@ -27,6 +27,23 @@ function addLine() {
   line.querySelector('.remove').onclick = function() { line.remove(); showRemove(); };
   box.appendChild(line);
   showRemove();
+  applyService();
+}
+function serviceType() {
+  var picked = document.querySelector('input[name="service"]:checked');
+  return picked ? picked.value : '';
+}
+// pay, housing and allowance (and the one-time fee) apply to direct hire only
+function applyService() {
+  var direct = serviceType() === 'direct';
+  ['pay_rate','housing_provided','daily_allowance'].forEach(function(f) {
+    document.querySelectorAll('#lines [data-f="' + f + '"]').forEach(function(el) {
+      el.disabled = !direct;
+      el.closest('label').style.display = direct ? '' : 'none';
+    });
+  });
+  document.getElementById('fee-row').style.display = direct ? '' : 'none';
+  document.getElementById('f-fee').required = direct;
 }
 function showRemove() {
   var all = document.querySelectorAll('#lines .line');
@@ -36,7 +53,7 @@ function showRemove() {
 function readLines() {
   return Array.from(document.querySelectorAll('#lines .line')).map(function(line) {
     var o = {};
-    LINE_FIELDS.forEach(function(f) { var v = line.querySelector('[data-f="' + f + '"]').value.trim(); if (v) o[f] = v; });
+    LINE_FIELDS.forEach(function(f) { var el = line.querySelector('[data-f="' + f + '"]'), v = el.value.trim(); if (v && !el.disabled) o[f] = v; });
     return o;
   });
 }
@@ -45,6 +62,8 @@ document.addEventListener('DOMContentLoaded', function() {
   var saved = ''; try { saved = localStorage.getItem('anm-lang'); } catch (e) {}
   setLang(saved || ((navigator.language || 'es').toLowerCase().indexOf('en') === 0 ? 'en' : 'es'));
   addLine();
+  document.querySelectorAll('input[name="service"]').forEach(function(r) { r.addEventListener('change', applyService); });
+  applyService();
   document.getElementById('add-line').addEventListener('click', addLine);
   fillStateCodeOptions(document.getElementById('f-state'), '—');
   document.getElementById('req-form').addEventListener('submit', sendRequest);
@@ -59,6 +78,7 @@ async function sendRequest(ev) {
   FIELDS.forEach(function(f) { var v = document.getElementById('f-' + f).value.trim(); if (v) data[f] = v; });
   if (data.end_date && data.end_date < data.start_date)
     return say('La fecha final es anterior a la fecha de inicio.', 'The finish date is before the start date.');
+  data.service_type = serviceType();
   data.lines = readLines();
   var trades = data.lines.map(function(l){ return l.trade; });
   if (new Set(trades).size !== trades.length)
@@ -73,6 +93,7 @@ async function sendRequest(ev) {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
     body: JSON.stringify(Object.assign({ _subject: 'Worker request: ' + data.company_name }, data, {
       lines: data.lines.map(function(l) {
+        if (data.service_type === 'staffing') return l.trade + ' x' + l.headcount;
         return l.trade + ' x' + l.headcount + ', $' + l.pay_rate + '/hr, housing ' + (l.housing_provided === 'true' ? 'Y' : 'N') + ', allowance ' + (l.daily_allowance ? '$' + l.daily_allowance + '/day' : '-');
       }).join(' | ')
     }))

@@ -38,6 +38,11 @@
     <label><span data-es>Persona de contacto *</span><span data-en>Contact person *</span><input id="f-contact_name" type="text" maxlength="80" required></label>
     <label><span data-es>Teléfono / WhatsApp *</span><span data-en>Phone / WhatsApp *</span><input id="f-contact_phone" type="tel" maxlength="30" required></label>
     <label><span data-es>Correo</span><span data-en>Email</span><input id="f-contact_email" type="email" maxlength="120"></label>
+    <fieldset class="wide" style="border:1px solid var(--c-border,#ddd);border-radius:8px;padding:10px 14px">
+      <legend style="font-size:14px;font-weight:600"><span data-es>¿Qué servicio necesita? *</span><span data-en>Which service do you need? *</span></legend>
+      <label class="check"><input type="radio" name="service" value="direct" required><span data-es>Contratación directa: su empresa contrata y paga al trabajador</span><span data-en>Direct hire: your company hires and pays the worker</span></label>
+      <label class="check"><input type="radio" name="service" value="staffing"><span data-es>Servicio de staffing: AmigosNearMe emplea al trabajador y lo asigna a su empresa</span><span data-en>Staffing service: AmigosNearMe employs the worker and places them with you</span></label>
+    </fieldset>
     <div id="lines" class="wide"></div>
     <button type="button" class="add wide" id="add-line"><span data-es>+ Agregar otro oficio</span><span data-en>+ Add another trade</span></button>
     <label><span data-es>Estado *</span><span data-en>State *</span><select id="f-state" required></select></label>
@@ -46,7 +51,7 @@
     <label><span data-es>Fecha final</span><span data-en>Finish date</span><input id="f-end_date" type="date" ></label>
     <label class="wide"><span data-es>Notas</span><span data-en>Notes</span><textarea id="f-notes" rows="3" maxlength="1000"></textarea></label>
     <label class="hp" aria-hidden="true">Website<input id="f-website" tabindex="-1" autocomplete="off"></label>
-    <label class="wide check"><input type="checkbox" id="f-fee" required><span data-es>Entiendo que AmigosNearMe cobra una tarifa única por cada trabajador que empiece a trabajar. El monto se acuerda por escrito antes de enviar candidatos.</span><span data-en>I understand AmigosNearMe charges a one-time fee for each worker who starts work. The amount is agreed in writing before candidates are sent.</span> *</label>
+    <label class="wide check" id="fee-row" style="display:none"><input type="checkbox" id="f-fee" required><span data-es>Entiendo que AmigosNearMe cobra una tarifa única por cada trabajador que empiece a trabajar. El monto se acuerda por escrito antes de enviar candidatos.</span><span data-en>I understand AmigosNearMe charges a one-time fee for each worker who starts work. The amount is agreed in writing before candidates are sent.</span> *</label>
     <button class="send" type="submit" id="send"><span data-es>Enviar solicitud</span><span data-en>Send request</span></button>
   </form>
   <div id="msg"></div>
@@ -56,6 +61,6 @@
 <script src="us-states.js?v=2"></script>
 <script src="worker-trades.js?v=2"></script>
 <script src="job-config.js?v=2"></script>
-<script src="request-workers.js?v=2"></script>
+<script src="request-workers.js?v=3"></script>
 </body>
 </html>

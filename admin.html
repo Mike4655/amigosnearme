@@ -219,7 +219,7 @@
 <script src="worker-trades.js?v=2"></script>
 <script src="job-config.js?v=2"></script>
 <script src="admin-leads.js?v=3"></script>
-<script src="admin-placements.js?v=4"></script>
+<script src="admin-placements.js?v=5"></script>
 </head>
 <body>
 
@@ -1058,6 +1058,7 @@
       <input class="search-input" style="min-width:150px" type="text" id="req-contact_email" placeholder="Contact email">
       <select class="filter-select" id="req-trade"></select>
       <input class="search-input" style="min-width:130px" type="number" id="req-headcount" placeholder="Headcount" min="0" step="0.01">
+      <label style="font-size:12px">SERVICE <select class="search-input" style="min-width:130px" id="req-service_type"><option value="direct">Direct hire</option><option value="staffing">Staffing</option></select></label>
       <label style="font-size:12px">PAY ($/HR) <input class="search-input" style="min-width:130px" type="number" id="req-pay_rate" placeholder="$ / hr" min="0" step="0.01"></label>
       <label style="font-size:12px">HOUSING <select class="filter-select" id="req-housing_provided"><option value="">—</option><option value="true">Y</option><option value="false">N</option></select></label>
       <label style="font-size:12px">DAILY ALLOWANCE ($/DAY) <input class="search-input" style="min-width:130px" type="number" id="req-daily_allowance" placeholder="$ / day" min="0" step="0.01"></label>

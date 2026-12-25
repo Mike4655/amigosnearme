@@ -4,10 +4,10 @@
 var REQ_STATUSES = { new: '🔔 New (from website)', open: 'Open', filled: 'Filled', closed: 'Closed' };
 var STAGES = { candidate: 'Candidate', applied: 'Applied', sent: 'Sent to company', interview: 'Interview',
                started: 'Started work', invoiced: 'Invoiced', paid: 'Paid', rejected: 'Rejected' };
-var REQ_FIELDS = ['company_name','contact_name','contact_phone','contact_email','trade','headcount','pay_rate','housing_provided','daily_allowance','state','city','start_date','end_date','fee_helper','fee_expert','form_url','status','notes'];
+var REQ_FIELDS = ['company_name','contact_name','contact_phone','contact_email','service_type','trade','headcount','pay_rate','housing_provided','daily_allowance','state','city','start_date','end_date','fee_helper','fee_expert','form_url','status','notes'];
 var _reqs = [], _places = [], _people = [], _reqId = null, _editId = null, _groupFor = null;
 // shared by every trade of one company request
-var GROUP_FIELDS = ['company_name','contact_name','contact_phone','contact_email','agreement_signed'];
+var GROUP_FIELDS = ['service_type','company_name','contact_name','contact_phone','contact_email','agreement_signed'];
 
 function $id(id) { return document.getElementById(id); }
 function money(n) { return '$' + Number(n || 0).toLocaleString('en-US'); }
@@ -98,7 +98,7 @@ function renderRequests() {
       td + '<strong>' + e(r.company_name) + '</strong><div style="color:var(--c-muted)">' + e(r.contact_name) + ' ' + e(r.contact_phone) + '</div>' + part + '</td>' +
       td + e(r.trade && TRADE_LABELS[r.trade] ? TRADE_LABELS[r.trade].en : r.trade) + ' × ' + e(r.headcount || '?') +
         '<div style="color:var(--c-muted)">' + e([r.city, r.state].filter(Boolean).join(', ')) + '</div></td>' +
-      td + (r.pay_rate == null ? '—' : money(r.pay_rate) + '/hr') + '<div style="color:var(--c-muted)">Housing: ' +
+      td + (r.service_type === 'staffing' ? '<b>STAFFING</b><br>' : '<b>Direct hire</b><br>') + (r.pay_rate == null ? '—' : money(r.pay_rate) + '/hr') + '<div style="color:var(--c-muted)">Housing: ' +
         (r.housing_provided == null ? '—' : r.housing_provided ? 'Y' : 'N') + ' · Allowance: ' + (r.daily_allowance == null ? '—' : money(r.daily_allowance) + '/day') + '</div></td>' +
       td + e(r.start_date || '—') + '<div style="color:var(--c-muted)">to ' + e(r.end_date || '—') + '</div></td>' +
       td + 'Helper ' + (r.fee_helper == null ? '—' : money(r.fee_helper)) + '<br>Expert ' + (r.fee_expert == null ? '—' : money(r.fee_expert)) + '</td>' +
@@ -123,7 +123,7 @@ function rowId(el) { return el.closest('tr').dataset.id; }
 function clearRequestForm() {
   _editId = null;
   _groupFor = null;
-  REQ_FIELDS.forEach(function(f){ $id('req-' + f).value = f === 'status' ? 'open' : ''; });
+  REQ_FIELDS.forEach(function(f){ $id('req-' + f).value = f === 'status' ? 'open' : f === 'service_type' ? 'direct' : ''; });
   $id('req-agreement').checked = false;
   $id('req-save').textContent = 'Add request';
 }
