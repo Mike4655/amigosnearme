@@ -214,17 +214,21 @@ async function loadLeads() {
   renderLeads();
 }
 
-function renderLeads() {
+function filteredLeads() {
   var q = document.getElementById('lead-search').value.trim().toLowerCase();
   var trade = document.getElementById('lead-trade-filter').value;
   var state = document.getElementById('lead-state-filter').value;
   var status = document.getElementById('lead-status-filter').value;
-  var shown = _leads.filter(function(l) {
+  return _leads.filter(function(l) {
     if (trade && mainTradeKey(l) !== trade && l.other_trade_key !== trade) return false;
     if (state && l.state !== state) return false;
     if (status && l.status !== status) return false;
     return !q || [l.full_name, l.phone, l.email, l.main_trade, TRADE_LABELS[l.trade_fixed] && TRADE_LABELS[l.trade_fixed].en, l.other_trade, l.certs, l.notes].join(' ').toLowerCase().indexOf(q) !== -1;
   });
+}
+
+function renderLeads() {
+  var shown = filteredLeads();
   document.getElementById('lead-count').textContent = shown.length + ' of ' + _leads.length;
   var e = function(v){ return escHtml(v || ''); };
   var td = '<td style="font-size:12px;vertical-align:top">';
@@ -269,4 +273,39 @@ async function deleteLead(el) {
   _leads = _leads.filter(function(l){ return l.phone !== phone; });
   renderLeads();
   leadMessage('✓ Deleted');
+}
+
+// the list as filtered on screen, opened correctly by Excel
+function leadsCSV(list) {
+  var cell = function(v) {
+    v = String(v == null ? '' : v);
+    if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;   // keep spreadsheets from running typed formulas
+    return '"' + v.replace(/"/g, '""') + '"';
+  };
+  var yn = function(v){ return v ? 'Y' : 'N'; };
+  var phone = function(p){ return String(p || '').replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3'); };
+  var trade = function(k){ return TRADE_LABELS[k] ? TRADE_LABELS[k].en : ''; };
+  var columns = [['Name','full_name'], ['Phone', function(l){ return phone(l.phone); }], ['Email','email'], ['State','state'],
+    ['Trade', function(l){ return trade(mainTradeKey(l)); }], ['Trade (form answer)','main_trade'], ['Other trade','other_trade'],
+    ['Years','years'], ['English','english'], ['Pay','pay'], ['Start / Availability','start_when'], ['Crew leader','crew_leader'],
+    ['Crew size','crew_size'], ['History','history'], ['Certifications','certs'], ['Transport','transport'], ['Tools','tools'],
+    ['Work authorized','work_auth'], ['Language','pref_lang'], ['Referred by','ref_name'], ['Referrer phone','ref_phone'],
+    ['Msg consent', function(l){ return yn(l.consent_msg); }], ['Share consent', function(l){ return yn(l.consent_share); }],
+    ['Status', function(l){ return LEAD_STATUSES[l.status] || l.status; }], ['Notes','notes'], ['Submitted','submitted_at']];
+  var rows = [columns.map(function(c){ return c[0]; })].concat(list.map(function(l) {
+    return columns.map(function(c){ return typeof c[1] === 'function' ? c[1](l) : l[c[1]]; });
+  }));
+  return rows.map(function(r){ return r.map(cell).join(','); }).join('\r\n');
+}
+
+function exportLeads() {
+  var list = filteredLeads();
+  if (!list.length) { leadMessage('No applicants to export.', true); return; }
+  var d = new Date();
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + leadsCSV(list)], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'form-leads-' + new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) + '.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  leadMessage('✓ ' + list.length + ' applicants exported');
 }
