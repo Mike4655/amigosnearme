@@ -17,6 +17,15 @@ var LEAD_COLUMNS = {
 var LEAD_STATUSES = { new: 'New', contacted: 'Contacted', qualified: 'Qualified', rejected: 'Rejected' };
 var _leads = [];
 
+// the admin's choice wins over what the form said; uploads never touch trade_fixed
+function mainTradeKey(l) { return l.trade_fixed || l.main_trade_key; }
+
+function tradeSelect(l) {
+  var current = mainTradeKey(l) || '';
+  return '<select class="filter-select" style="max-width:190px" onchange="saveLead(this, \'trade_fixed\')"><option value="">Choose trade…</option>' +
+    TRADE_KEYS.map(function(k){ return '<option value="' + k + '"' + (k === current ? ' selected' : '') + '>' + TRADE_LABELS[k].en + '</option>'; }).join('') + '</select>';
+}
+
 function parseCSV(text) {
   var rows = [], row = [], cell = '', quoted = false;
   text = text.replace(/^﻿/, '');
@@ -211,10 +220,10 @@ function renderLeads() {
   var state = document.getElementById('lead-state-filter').value;
   var status = document.getElementById('lead-status-filter').value;
   var shown = _leads.filter(function(l) {
-    if (trade && l.main_trade_key !== trade && l.other_trade_key !== trade) return false;
+    if (trade && mainTradeKey(l) !== trade && l.other_trade_key !== trade) return false;
     if (state && l.state !== state) return false;
     if (status && l.status !== status) return false;
-    return !q || [l.full_name, l.phone, l.email, l.main_trade, l.other_trade, l.certs, l.notes].join(' ').toLowerCase().indexOf(q) !== -1;
+    return !q || [l.full_name, l.phone, l.email, l.main_trade, TRADE_LABELS[l.trade_fixed] && TRADE_LABELS[l.trade_fixed].en, l.other_trade, l.certs, l.notes].join(' ').toLowerCase().indexOf(q) !== -1;
   });
   document.getElementById('lead-count').textContent = shown.length + ' of ' + _leads.length;
   var e = function(v){ return escHtml(v || ''); };
@@ -231,7 +240,7 @@ function renderLeads() {
       // only people who agreed to WhatsApp messages get an invite button
       (l.consent_msg ? '<div style="margin-top:4px"><a class="btn-save" style="display:inline-block;text-decoration:none;background:var(--c-green-light);color:var(--c-green)" href="' + inviteLink(l) + '" target="_blank" rel="noopener">✉️ Invite to register</a></div>' : '') + '</td>' +
       td + e(l.state) + '</td>' +
-      td + e(l.main_trade) + (l.other_trade && !/ninguno|none/i.test(l.other_trade) ? '<div style="color:var(--c-muted)">+ ' + e(l.other_trade) + '</div>' : '') + '</td>' +
+      td + tradeSelect(l) + (l.main_trade ? '<div style="color:var(--c-muted);margin-top:4px">Form: ' + e(l.main_trade) + '</div>' : '') + (l.other_trade && !/ninguno|none/i.test(l.other_trade) ? '<div style="color:var(--c-muted)">+ ' + e(l.other_trade) + '</div>' : '') + '</td>' +
       td + e(l.years) + '</td>' + td + e(l.english) + '</td>' + td + e(l.pay) + '</td>' + td + e(l.start_when) + '</td>' +
       td + (l.consent_msg ? '✅' : '❌') + ' Msg<br>' + (l.consent_share ? '✅' : '❌') + ' Share</td>' +
       td + '<select class="filter-select" onchange="saveLead(this, \'status\')">' + options + '</select></td>' +
@@ -242,10 +251,11 @@ function renderLeads() {
 
 async function saveLead(el, field) {
   var phone = el.closest('tr').dataset.phone;
-  var change = {}; change[field] = el.value;
+  var change = {}; change[field] = field === 'trade_fixed' && !el.value ? null : el.value;
   var res = await getSupabase().from('worker_leads').update(change).eq('phone', phone);
   if (res.error) { leadMessage('Not saved: ' + res.error.message, true); return; }
-  _leads.find(function(l){ return l.phone === phone; })[field] = el.value;
+  _leads.find(function(l){ return l.phone === phone; })[field] = change[field];
+  if (field === 'trade_fixed') renderLeads();
   leadMessage('✓ Saved');
 }
 

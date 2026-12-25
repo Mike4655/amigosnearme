@@ -55,7 +55,7 @@ async function loadPlacements() {
   var r = await sb.from('staff_requests').select('*').order('created_at', { ascending: false });
   var p = await sb.from('placements').select('*').order('created_at', { ascending: true });
   // candidates to pick from: form leads and registered workers (the admin may read both)
-  var l = await sb.from('worker_leads').select('phone, full_name, state, main_trade_key, other_trade_key, years, english, transport, certs, consent_share, status');
+  var l = await sb.from('worker_leads').select('phone, full_name, state, main_trade_key, trade_fixed, other_trade_key, years, english, transport, certs, consent_share, status');
   var m = await sb.from('businesses').select('business_name, whatsapp_phone, service_area, staffing_types, staffing_type_other, account_status').eq('is_worker', true);
   var err = r.error || p.error || l.error || m.error;
   if (err) { plMessage('Could not load: ' + err.message, true); return; }
@@ -73,7 +73,7 @@ async function loadPlacements() {
   (l.data || []).forEach(function(x) {   // a lead carries the sharing consent, so it wins
     if (x.status === 'rejected') return;
     byPhone[x.phone] = { phone: x.phone, name: x.full_name || '', source: 'lead', share: !!x.consent_share,
-      trades: [x.main_trade_key, x.other_trade_key].filter(Boolean), state: x.state || '', lead: x };
+      trades: [x.trade_fixed || x.main_trade_key, x.other_trade_key].filter(Boolean), state: x.state || '', lead: x };
   });
   _people = Object.values(byPhone);
   renderRequests();
