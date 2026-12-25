@@ -212,6 +212,15 @@ function openRequest(el) {
   renderRequests();
 }
 
+// what Form Leads / Workers know about a candidate, looked up live by phone
+function personInfo(p) {
+  var x = _people.find(function(y){ return y.phone === p.phone; });
+  if (!x) return { name: p.worker_name, line: '⚠️ Number not in Form Leads or Workers', missing: true };
+  var l = x.lead || {};
+  var trades = x.trades.map(function(k){ return TRADE_LABELS[k] ? TRADE_LABELS[k].en : k; }).join(', ');
+  return { name: p.worker_name || x.name, line: [trades, x.state, l.pay, x.source].filter(Boolean).join(' · ') };
+}
+
 function renderCandidates() {
   var r = currentRequest();
   $id('pl-detail').style.display = r ? 'block' : 'none';
@@ -223,7 +232,7 @@ function renderCandidates() {
   $id('cand-table-body').innerHTML = mine.map(function(p) {
     var options = Object.keys(STAGES).map(function(k){ return '<option value="' + k + '"' + (p.stage === k ? ' selected' : '') + '>' + STAGES[k] + '</option>'; }).join('');
     return '<tr data-id="' + e(p.id) + '">' +
-      td + '<strong>' + e(p.worker_name || '(no name)') + '</strong><div style="color:var(--c-muted)">' + e(p.source) + '</div></td>' +
+      td + '<strong>' + e(personInfo(p).name || '(no name)') + '</strong><div style="color:var(--c-' + (personInfo(p).missing ? 'accent' : 'muted') + ')">' + e(personInfo(p).line) + '</div></td>' +
       td + '<a href="https://wa.me/' + p.phone.replace(/\D/g, '') + '" target="_blank" rel="noopener">' + e(p.phone) + '</a></td>' +
       td + '<label><input type="checkbox"' + (p.share_ok ? ' checked' : '') + ' onchange="savePlacement(this, \'share_ok\')"> OK to share</label></td>' +
       td + '<select class="filter-select" onchange="savePlacement(this, \'stage\')">' + options + '</select></td>' +
@@ -339,7 +348,7 @@ function shareCSV(places) {
   places.forEach(function(p) {
     var x = _people.find(function(y){ return y.phone === p.phone; }) || {};
     var l = x.lead || {};
-    rows.push([p.worker_name, p.phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3'),
+    rows.push([p.worker_name || x.name, p.phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3'),
       (x.trades || []).map(function(k){ return TRADE_LABELS[k] ? TRADE_LABELS[k].en : k; }).join(', '),
       x.state, l.years, l.english, l.transport, l.certs]);
   });
