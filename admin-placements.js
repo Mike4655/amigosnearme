@@ -96,7 +96,7 @@ if (typeof window !== 'undefined' && window.addEventListener) window.addEventLis
 
 // registered workers store the state name at the end of service_area; none means Georgia
 function memberState(area) {
-  return US_STATES.map(function(s){ return s[1]; }).find(function(n){ return stateInArea(area, n); }) || '';
+  return stateInArea(area) || 'Georgia';
 }
 
 function renderRequests() {
@@ -243,7 +243,7 @@ function renderPicker() {
   var e = function(v){ return escHtml(v || ''); };
   var used = {};
   _places.forEach(function(p){ if (p.request_id === r.id) used[p.phone] = true; });
-  var stateName = (US_STATES.find(function(s){ return s[0] === r.state; }) || [])[1];
+  var stateName = (Array.from($id('req-state').options).find(function(o){ return r.state && o.value === r.state; }) || {}).text;
   var q = $id('pick-search').value.trim().toLowerCase();
   var list = _people.filter(function(x) {
     if (used[x.phone]) return false;
