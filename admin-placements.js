@@ -217,8 +217,18 @@ function personInfo(p) {
   var x = _people.find(function(y){ return y.phone === p.phone; });
   if (!x) return { name: p.worker_name, line: '⚠️ Number not in Form Leads or Workers', missing: true };
   var l = x.lead || {};
-  var trades = x.trades.map(function(k){ return TRADE_LABELS[k] ? TRADE_LABELS[k].en : k; }).join(', ');
-  return { name: p.worker_name || x.name, line: [trades, x.state, l.pay, x.source].filter(Boolean).join(' · ') };
+  return { name: p.worker_name || x.name, line: [x.state, l.pay, x.source].filter(Boolean).join(' · ') };
+}
+
+// does the candidate's trade fit what this request needs?
+function tradeMatch(r, p) {
+  var x = _people.find(function(y){ return y.phone === p.phone; });
+  var names = (x ? x.trades : []).map(function(k){ return TRADE_LABELS[k] ? TRADE_LABELS[k].en : k; }).join(', ');
+  var badge = function(text, color) { return '<span style="font-weight:600;color:var(--c-' + color + ')">' + text + '</span>'; };
+  var shown = names ? '<div>' + escHtml(names) + '</div>' : '';
+  if (!names) return badge('❔ Trade unknown', 'muted');
+  if (!r.trade || r.trade === 'other') return shown + badge('❔ Check by hand', 'muted');
+  return shown + (x.trades.indexOf(r.trade) !== -1 ? badge('✅ Match', 'green') : badge('⚠️ Different', 'accent'));
 }
 
 function renderCandidates() {
@@ -228,11 +238,13 @@ function renderCandidates() {
   var e = function(v){ return escHtml(v == null ? '' : String(v)); };
   var td = '<td style="font-size:12px;vertical-align:top">';
   var mine = _places.filter(function(p){ return p.request_id === r.id; });
-  $id('pl-title').textContent = 'Candidates — ' + r.company_name + (r.trade ? ' · ' + tradeName(r) : '');
+  $id('pl-title').textContent = 'Candidates — ' + r.company_name + (r.trade ? ' · Need: ' + tradeName(r) + ' × ' + (r.headcount || '?') : '') +
+    (mine.length && r.trade && r.trade !== 'other' ? ' · ' + mine.filter(function(p){ var x = _people.find(function(y){ return y.phone === p.phone; }); return x && x.trades.indexOf(r.trade) !== -1; }).length + ' of ' + mine.length + ' match' : '');
   $id('cand-table-body').innerHTML = mine.map(function(p) {
     var options = Object.keys(STAGES).map(function(k){ return '<option value="' + k + '"' + (p.stage === k ? ' selected' : '') + '>' + STAGES[k] + '</option>'; }).join('');
     return '<tr data-id="' + e(p.id) + '">' +
       td + '<strong>' + e(personInfo(p).name || '(no name)') + '</strong><div style="color:var(--c-' + (personInfo(p).missing ? 'accent' : 'muted') + ')">' + e(personInfo(p).line) + '</div></td>' +
+      td + tradeMatch(r, p) + '</td>' +
       td + '<a href="https://wa.me/' + p.phone.replace(/\D/g, '') + '" target="_blank" rel="noopener">' + e(p.phone) + '</a></td>' +
       td + '<label><input type="checkbox"' + (p.share_ok ? ' checked' : '') + ' onchange="savePlacement(this, \'share_ok\')"> OK to share</label></td>' +
       td + '<select class="filter-select" onchange="savePlacement(this, \'stage\')">' + options + '</select></td>' +
@@ -242,7 +254,7 @@ function renderCandidates() {
       td + '<input type="number" min="0" class="search-input" style="min-width:90px;width:90px" value="' + e(p.fee) + '" onchange="savePlacement(this, \'fee\')"' + (isStaffing(r) ? ' disabled title="No hiring fee for staffing"' : '') + '></td>' +
       td + '<input class="search-input" style="min-width:150px" value="' + e(p.notes) + '" onchange="savePlacement(this, \'notes\')"></td>' +
       td + '<button class="btn-suspend" onclick="removePlacement(this)">Remove</button></td></tr>';
-  }).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--c-muted);padding:20px">No candidates yet.</td></tr>';
+  }).join('') || '<tr><td colspan="10" style="text-align:center;color:var(--c-muted);padding:20px">No candidates yet.</td></tr>';
   renderPicker();
 }
 
