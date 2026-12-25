@@ -16,6 +16,12 @@ function plMessage(text, isError) {
   el.textContent = text;
   el.style.color = isError ? 'var(--c-accent)' : 'var(--c-green)';
 }
+// staffing requests have no one-time hiring fee
+function isStaffing(r) { return !!r && r.service_type === 'staffing'; }
+function toggleFeeFields() {
+  var off = $id('req-service_type').value === 'staffing';
+  ['fee_helper','fee_expert'].forEach(function(f){ $id('req-' + f).closest('label').style.display = off ? 'none' : ''; });
+}
 function currentRequest() { return _reqs.find(function(r){ return r.id === _reqId; }); }
 
 function summarize(list) {
@@ -36,6 +42,8 @@ async function loadPlacements() {
     fillCategorySelect($id('req-trade'), 'Trade…', function(c){ return c.en; });
     fillStateCodeOptions($id('req-state'), 'State…');
   }
+  $id('req-service_type').onchange = toggleFeeFields;
+  toggleFeeFields();
   var sb = getSupabase();
   var r = await sb.from('staff_requests').select('*').order('created_at', { ascending: false });
   var p = await sb.from('placements').select('*').order('created_at', { ascending: true });
@@ -101,7 +109,7 @@ function renderRequests() {
       td + (r.service_type === 'staffing' ? '<b>STAFFING</b><br>' : '<b>Direct hire</b><br>') + (r.pay_rate == null ? '—' : money(r.pay_rate) + '/hr') + '<div style="color:var(--c-muted)">Housing: ' +
         (r.housing_provided == null ? '—' : r.housing_provided ? 'Y' : 'N') + ' · Allowance: ' + (r.daily_allowance == null ? '—' : money(r.daily_allowance) + '/day') + '</div></td>' +
       td + e(r.start_date || '—') + '<div style="color:var(--c-muted)">to ' + e(r.end_date || '—') + '</div></td>' +
-      td + 'Helper ' + (r.fee_helper == null ? '—' : money(r.fee_helper)) + '<br>Expert ' + (r.fee_expert == null ? '—' : money(r.fee_expert)) + '</td>' +
+      td + (isStaffing(r) ? '— (staffing)' : 'Helper ' + (r.fee_helper == null ? '—' : money(r.fee_helper)) + '<br>Expert ' + (r.fee_expert == null ? '—' : money(r.fee_expert))) + '</td>' +
       td + (r.agreement_signed ? '✅ Signed' : '⚠️ Not signed') + '</td>' +
       td + s.total + ' / ' + s.sent + ' / ' + s.started + '</td>' +
       td + money(s.due) + ' / ' + money(s.paid) + '</td>' + td + e(REQ_STATUSES[r.status]) + (r.notes ? '<div style="color:var(--c-muted);max-width:180px">' + e(r.notes) + '</div>' : '') + '</td>' +
@@ -114,6 +122,7 @@ function renderRequests() {
 }
 
 function levelFee(r, level) {
+  if (isStaffing(r)) return null;
   var fee = level === 'helper' ? r.fee_helper : level === 'expert' ? r.fee_expert : null;
   return fee == null ? null : fee;
 }
@@ -126,6 +135,7 @@ function clearRequestForm() {
   REQ_FIELDS.forEach(function(f){ $id('req-' + f).value = f === 'status' ? 'open' : f === 'service_type' ? 'direct' : ''; });
   $id('req-agreement').checked = false;
   $id('req-save').textContent = 'Add request';
+  toggleFeeFields();
 }
 
 function editRequest(el) {
@@ -135,6 +145,7 @@ function editRequest(el) {
   REQ_FIELDS.forEach(function(f){ $id('req-' + f).value = r[f] == null ? '' : r[f]; });
   $id('req-agreement').checked = !!r.agreement_signed;
   $id('req-save').textContent = 'Save changes';
+  toggleFeeFields();
   $id('req-company_name').focus();
 }
 
@@ -154,6 +165,7 @@ async function saveRequest() {
   if (data.housing_provided) data.housing_provided = data.housing_provided === 'true';
   if (data.start_date && data.end_date && data.end_date < data.start_date) { plMessage('Finish date is before the start date.', true); return; }
   data.agreement_signed = $id('req-agreement').checked;
+  if (data.service_type === 'staffing') { data.fee_helper = null; data.fee_expert = null; }
   if (!data.company_name) { plMessage('Company name is required.', true); return; }
   var sb = getSupabase().from('staff_requests');
   if (!_editId && _groupFor) data.group_id = _groupFor;
@@ -207,7 +219,7 @@ function renderCandidates() {
       td + '<select class="filter-select" onchange="savePlacement(this, \'level\')"><option value="">Level…</option>' +
         '<option value="helper"' + (p.level === 'helper' ? ' selected' : '') + '>Helper</option><option value="expert"' + (p.level === 'expert' ? ' selected' : '') + '>Expert</option></select></td>' +
       td + '<input type="date" class="search-input" style="min-width:130px" value="' + e(p.start_date) + '" onchange="savePlacement(this, \'start_date\')"></td>' +
-      td + '<input type="number" min="0" class="search-input" style="min-width:90px;width:90px" value="' + e(p.fee) + '" onchange="savePlacement(this, \'fee\')"></td>' +
+      td + '<input type="number" min="0" class="search-input" style="min-width:90px;width:90px" value="' + e(p.fee) + '" onchange="savePlacement(this, \'fee\')"' + (isStaffing(r) ? ' disabled title="No hiring fee for staffing"' : '') + '></td>' +
       td + '<input class="search-input" style="min-width:150px" value="' + e(p.notes) + '" onchange="savePlacement(this, \'notes\')"></td>' +
       td + '<button class="btn-suspend" onclick="removePlacement(this)">Remove</button></td></tr>';
   }).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--c-muted);padding:20px">No candidates yet.</td></tr>';
@@ -276,12 +288,12 @@ async function savePlacement(el, field) {
   if (field === 'level' && ['invoiced','paid'].indexOf(p.stage) === -1) change.fee = levelFee(currentRequest(), el.value);
   if (field === 'stage') {
     var r = currentRequest();
-    if (['started','invoiced','paid'].indexOf(el.value) !== -1 && p.fee == null) {
+    if (['started','invoiced','paid'].indexOf(el.value) !== -1 && p.fee == null && !isStaffing(r)) {
       plMessage('Choose Helper or Expert (or type the fee) first.', true);
       el.value = p.stage; return;
     }
     if (['sent','interview'].indexOf(el.value) !== -1 && !(p.share_ok && r.agreement_signed) &&
-        !confirm((p.share_ok ? 'The fee agreement with this company is not signed yet.' : 'This person has not confirmed their details may be shared.') + ' Continue anyway?')) {
+        !confirm((p.share_ok ? 'The agreement with this company is not signed yet.' : 'This person has not confirmed their details may be shared.') + ' Continue anyway?')) {
       el.value = p.stage; return;
     }
     if (el.value === 'started' && !p.start_date) {
@@ -327,7 +339,7 @@ function exportShareList() {
   var r = currentRequest();
   var list = _places.filter(function(p){ return p.request_id === r.id && p.share_ok && p.stage !== 'rejected'; });
   if (!list.length) { plMessage('Nobody on this list is marked "OK to share".', true); return; }
-  if (!r.agreement_signed && !confirm('The fee agreement with ' + r.company_name + ' is not signed yet. Download their contact list anyway?')) return;
+  if (!r.agreement_signed && !confirm('The agreement with ' + r.company_name + ' is not signed yet. Download their contact list anyway?')) return;
   var a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + shareCSV(list)], { type: 'text/csv;charset=utf-8' }));
   a.download = 'candidates-' + r.company_name.replace(/[^\w가-힣-]+/g, '_') + '.csv';
