@@ -48,16 +48,46 @@ function leadTradeKey(value) {
   }) || null;
 }
 
+// The team survey (e.g. SECA) has other questions: name, phone, role, crew counts, comments.
+var SURVEY_ROLES = { welder: 'welding', 'pipe fitter': 'plumbing', helper: 'construction_laborer' };
+function surveyRoleKey(role) {
+  var en = String(role || '').split(' / ').pop().trim().toLowerCase();
+  return SURVEY_ROLES[en] || leadTradeKey(role);
+}
+function surveyToLeads(head, rows) {
+  var col = function(f) { return head.findIndex(function(h){ return h.indexOf(f) !== -1; }); };
+  var at = { time: col('timestamp'), name: col('/ name'), phone: col('/ phone'), role: col('your own role'), accept: col('/ confirmation'), comment: col('/ comments') };
+  var crew = head.map(function(h, i) { var m = h.indexOf('how many people') !== -1 && h.match(/\[[^\]]*\/\s*([^\]]+)\]/); return m ? { i: i, label: m[1].trim() } : null; }).filter(Boolean);
+  var byPhone = {}, skipped = 0, duplicates = 0;
+  rows.forEach(function(r) {
+    if (!r.some(function(v){ return v.trim(); })) return;
+    var get = function(i) { return i < 0 ? '' : (r[i] || '').trim(); };
+    var phone = normalizePhone(get(at.phone));
+    if (!phone) { skipped++; return; }
+    if (byPhone[phone]) duplicates++;
+    var role = get(at.role), comment = get(at.comment);
+    // the survey asks for no messaging or sharing consent, so neither is assumed
+    byPhone[phone] = { phone: phone, full_name: get(at.name), submitted_at: get(at.time),
+      main_trade: role, main_trade_key: surveyRoleKey(role),
+      crew_leader: /team leader/i.test(role) ? 'Yes' : '',
+      crew_size: crew.map(function(c){ return c.label + ': ' + (get(c.i) || '0'); }).join(', '),
+      history: ['Team survey', get(at.accept) ? 'accepts skill, pay and housing conditions' : 'conditions not confirmed', comment && 'Comment: ' + comment].filter(Boolean).join(' · '),
+      consent_msg: false, consent_share: false };
+  });
+  return { leads: Object.values(byPhone), skipped: skipped, duplicates: duplicates, survey: true };
+}
+
 function csvToLeads(text) {
   var rows = parseCSV(text);
   if (rows.length < 2) throw new Error('The file has no responses.');
   var head = rows[0].map(function(h){ return h.toLowerCase(); });
+  if (head.some(function(h){ return h.indexOf('your own role') !== -1; })) return surveyToLeads(head, rows.slice(1));
   var index = {};
   Object.keys(LEAD_COLUMNS).forEach(function(col) {
     index[col] = head.findIndex(function(h) { return LEAD_COLUMNS[col].some(function(f){ return h.indexOf(f) !== -1; }); });
   });
   var missing = ['full_name', 'phone', 'state', 'main_trade', 'consent_msg', 'consent_share'].filter(function(c){ return index[c] === -1; });
-  if (missing.length) throw new Error('This does not look like the sign-up form. Missing columns: ' + missing.join(', '));
+  if (missing.length) throw new Error('This does not look like the sign-up form or the team survey. Missing columns: ' + missing.join(', '));
 
   var byPhone = {}, skipped = 0, duplicates = 0;
   rows.slice(1).forEach(function(r) {
@@ -101,9 +131,12 @@ async function uploadLeads(input) {
     var parsed = csvToLeads(await file.text());
     if (!parsed.leads.length) throw new Error('No rows with a valid phone number.');
     // status and notes are not in the payload, so re-uploading keeps them
-    var res = await getSupabase().from('worker_leads').upsert(parsed.leads, { onConflict: 'phone' });
+    // a survey only adds new people, so it never wipes a fuller sign-up record or its consent
+    var res = await getSupabase().from('worker_leads').upsert(parsed.leads, { onConflict: 'phone', ignoreDuplicates: !!parsed.survey }).select('phone');
     if (res.error) throw res.error;
-    leadMessage('✓ ' + parsed.leads.length + ' applicants saved' +
+    var already = parsed.leads.length - res.data.length;
+    leadMessage('✓ ' + res.data.length + ' applicants saved' +
+      (already ? ', ' + already + ' already on the list (not changed)' : '') +
       (parsed.duplicates ? ', ' + parsed.duplicates + ' duplicate responses merged' : '') +
       (parsed.skipped ? ', ' + parsed.skipped + ' skipped (no phone number)' : ''));
     await loadLeads();
