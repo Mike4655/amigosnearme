@@ -273,6 +273,7 @@ function renderCandidates() {
       td + '<input class="search-input" style="min-width:150px" value="' + e(p.notes) + '" onchange="savePlacement(this, \'notes\')"></td>' +
       td + '<button class="btn-suspend" onclick="removePlacement(this)">Remove</button></td></tr>';
   }).join('') || '<tr><td colspan="10" style="text-align:center;color:var(--c-muted);padding:20px">No candidates yet.</td></tr>';
+  $id('share-all').checked = !!mine.length && mine.every(function(p){ return p.share_ok; });
   renderPicker();
 }
 
@@ -368,32 +369,66 @@ async function removePlacement(el) {
 }
 
 // list for the company: only people who may be shared; no work authorization or notes
-function shareCSV(places) {
+// tradeOf is given for the all-trades file and adds the requested trade as the first column
+function shareCSV(places, tradeOf) {
   var cell = function(v) {
     v = String(v == null ? '' : v);
     if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;   // keep spreadsheets from running typed formulas
     return '"' + v.replace(/"/g, '""') + '"';
   };
   var rows = [['Name','Phone','Trades','State','Years of experience','English','Own transportation','Certifications']];
+  if (tradeOf) rows[0].unshift('Requested trade');
   places.forEach(function(p) {
     var x = _people.find(function(y){ return y.phone === p.phone; }) || {};
     var l = x.lead || {};
     rows.push([p.worker_name || x.name, p.phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3'),
       (x.trades || []).map(function(k){ return TRADE_LABELS[k] ? TRADE_LABELS[k].en : k; }).join(', '),
       x.state, l.years, l.english, l.transport, l.certs]);
+    if (tradeOf) rows[rows.length - 1].unshift(tradeOf(p));
   });
   return rows.map(function(r){ return r.map(cell).join(','); }).join('\r\n');
 }
 
-function exportShareList() {
+// every trade request of the company that is open on screen
+function companyTrades() {
   var r = currentRequest();
-  var list = _places.filter(function(p){ return p.request_id === r.id && p.share_ok && p.stage !== 'rejected'; });
-  if (!list.length) { plMessage('Nobody on this list is marked "OK to share".', true); return; }
+  return _reqs.filter(function(x){ return x.group_id === r.group_id; });
+}
+
+function downloadShareList(places, tradeOf, fileLabel) {
+  var r = currentRequest();
+  var list = places.filter(function(p){ return p.share_ok && p.stage !== 'rejected'; });
+  if (!list.length) { alert('Nothing to download: nobody on this list is marked "OK to share".\n\nAsk each worker first, then tick "OK to share" and press the button again.'); return; }
   if (!r.agreement_signed && !confirm('The agreement with ' + r.company_name + ' is not signed yet. Download their contact list anyway?')) return;
   var a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['﻿' + shareCSV(list)], { type: 'text/csv;charset=utf-8' }));
-  a.download = 'candidates-' + r.company_name.replace(/[^\w가-힣-]+/g, '_') + '.csv';
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + shareCSV(list, tradeOf)], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'candidates-' + fileLabel.replace(/[^\w가-힣-]+/g, '_') + '.csv';
   a.click();
   URL.revokeObjectURL(a.href);
-  plMessage('✓ ' + list.length + ' people downloaded. Set their stage to "Sent to company" after you send it.');
+  plMessage('✓ ' + list.length + ' rows downloaded. Set their stage to "Sent to company" after you send it.');
+}
+
+function exportShareList() {
+  var r = currentRequest();
+  downloadShareList(_places.filter(function(p){ return p.request_id === r.id; }), null, r.company_name + '-' + (r.trade ? tradeName(r) : 'trade'));
+}
+
+function exportAllTrades() {
+  var trades = companyTrades();
+  var places = [];
+  trades.forEach(function(t){ places = places.concat(_places.filter(function(p){ return p.request_id === t.id; })); });
+  downloadShareList(places, function(p){ return tradeName(trades.find(function(t){ return t.id === p.request_id; })); }, currentRequest().company_name + '-all-trades');
+}
+
+// tick or untick "OK to share" for everyone on this trade, or on all the company's trades
+async function setShareAll(value, allTrades) {
+  var ids = (allTrades ? companyTrades() : [currentRequest()]).map(function(t){ return t.id; });
+  var list = _places.filter(function(p){ return ids.indexOf(p.request_id) !== -1 && !!p.share_ok !== value; });
+  if (!list.length) { plMessage('Nothing to change.'); renderRequests(); return; }
+  if (value && !confirm('Mark ' + list.length + ' rows as "OK to share"?\n\nOnly do this if each of these workers agreed that the company may get their name and phone number.')) { renderRequests(); return; }
+  var res = await getSupabase().from('placements').update({ share_ok: value }).in('id', list.map(function(p){ return p.id; }));
+  if (res.error) { plMessage('Not saved: ' + res.error.message, true); return; }
+  list.forEach(function(p){ p.share_ok = value; });
+  plMessage('✓ "OK to share" ' + (value ? 'ticked' : 'cleared') + ' on ' + list.length + ' rows');
+  renderRequests();
 }
