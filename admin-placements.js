@@ -249,16 +249,26 @@ function tradeMatch(r, p) {
   return shown + (x.trades.indexOf(r.trade) !== -1 ? badge('✅ Match', 'green') : badge('⚠️ Different', 'accent'));
 }
 
+var _fullList = false;   // show every trade of the company in one table
+function toggleFullList() { _fullList = !_fullList; renderCandidates(); }
+function requestOf(p) { return _reqs.find(function(x){ return x.id === p.request_id; }); }
+
 function renderCandidates() {
   var r = currentRequest();
   $id('pl-detail').style.display = r ? 'block' : 'none';
   if (!r) return;
   var e = function(v){ return escHtml(v == null ? '' : String(v)); };
   var td = '<td style="font-size:12px;vertical-align:top">';
-  var mine = _places.filter(function(p){ return p.request_id === r.id; });
-  $id('pl-title').textContent = 'Candidates — ' + r.company_name + (r.trade ? ' · Need: ' + tradeName(r) + ' × ' + (r.headcount || '?') : '') +
-    (mine.length && r.trade && r.trade !== 'other' ? ' · ' + mine.filter(function(p){ var x = _people.find(function(y){ return y.phone === p.phone; }); return x && x.trades.indexOf(r.trade) !== -1; }).length + ' of ' + mine.length + ' match' : '');
-  $id('cand-table-body').innerHTML = mine.map(function(p) {
+  var trades = _fullList ? companyTrades() : [r];
+  var mine = [];
+  trades.forEach(function(t){ mine = mine.concat(_places.filter(function(p){ return p.request_id === t.id; })); });
+  $id('full-toggle').textContent = _fullList ? '↩ One trade only' : '👥 All trades list';
+  $id('pl-title').textContent = 'Candidates — ' + r.company_name + (_fullList
+    ? ' · All trades · ' + mine.length + ' candidates'
+    : (r.trade ? ' · Need: ' + tradeName(r) + ' × ' + (r.headcount || '?') : '') + (mine.length && r.trade && r.trade !== 'other'
+      ? ' · ' + mine.filter(function(p){ var x = _people.find(function(y){ return y.phone === p.phone; }); return x && x.trades.indexOf(r.trade) !== -1; }).length + ' of ' + mine.length + ' match' : ''));
+  var row = function(p) {
+    var r = requestOf(p);
     var options = Object.keys(STAGES).map(function(k){ return '<option value="' + k + '"' + (p.stage === k ? ' selected' : '') + '>' + STAGES[k] + '</option>'; }).join('');
     return '<tr data-id="' + e(p.id) + '">' +
       td + '<strong>' + e(personInfo(p).name || '(no name)') + '</strong><div style="color:var(--c-' + (personInfo(p).missing ? 'accent' : 'muted') + ')">' + e(personInfo(p).line) + '</div></td>' +
@@ -272,7 +282,12 @@ function renderCandidates() {
       td + '<input type="number" min="0" class="search-input" style="min-width:90px;width:90px" value="' + e(p.fee) + '" onchange="savePlacement(this, \'fee\')"' + (isStaffing(r) ? ' disabled title="No hiring fee for staffing"' : '') + '></td>' +
       td + '<input class="search-input" style="min-width:150px" value="' + e(p.notes) + '" onchange="savePlacement(this, \'notes\')"></td>' +
       td + '<button class="btn-suspend" onclick="removePlacement(this)">Remove</button></td></tr>';
-  }).join('') || '<tr><td colspan="10" style="text-align:center;color:var(--c-muted);padding:20px">No candidates yet.</td></tr>';
+  };
+  $id('cand-table-body').innerHTML = (_fullList ? trades.map(function(t) {
+    var list = mine.filter(function(p){ return p.request_id === t.id; });
+    return '<tr><td colspan="10" style="background:var(--c-green-light);font-weight:700;font-size:13px">' + e(tradeName(t)) + ' × ' + e(t.headcount || '?') + ' — ' + list.length + ' candidates</td></tr>' +
+      list.map(row).join('');
+  }).join('') : mine.map(row).join('')) || '<tr><td colspan="10" style="text-align:center;color:var(--c-muted);padding:20px">No candidates yet.</td></tr>';
   $id('share-all').checked = !!mine.length && mine.every(function(p){ return p.share_ok; });
   renderPicker();
 }
@@ -336,9 +351,9 @@ async function savePlacement(el, field) {
   var change = {};
   change[field] = field === 'share_ok' ? el.checked : (el.value === '' && field !== 'notes' ? null : el.value);
   // the fee follows the level, except once it has been billed
-  if (field === 'level' && ['invoiced','paid'].indexOf(p.stage) === -1) change.fee = levelFee(currentRequest(), el.value);
+  if (field === 'level' && ['invoiced','paid'].indexOf(p.stage) === -1) change.fee = levelFee(requestOf(p), el.value);
   if (field === 'stage') {
-    var r = currentRequest();
+    var r = requestOf(p);
     if (['started','invoiced','paid'].indexOf(el.value) !== -1 && p.fee == null && !isStaffing(r)) {
       plMessage('Choose Helper or Expert (or type the fee) first.', true);
       el.value = p.stage; return;
