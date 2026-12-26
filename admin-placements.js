@@ -99,24 +99,6 @@ function memberState(area) {
   return stateInArea(area) || 'Georgia';
 }
 
-// the candidate names under each request, so nobody has to open it to see who is on it
-function candidateStrip(r) {
-  var mine = _places.filter(function(p){ return p.request_id === r.id; });
-  var chips = mine.map(function(p) {
-    var x = _people.find(function(y){ return y.phone === p.phone; });
-    var mark = !x || !x.trades.length || !r.trade || r.trade === 'other' ? '❔' : x.trades.indexOf(r.trade) !== -1 ? '✅' : '⚠️';
-    return '<span style="display:inline-block;border:0.5px solid var(--c-border);border-radius:12px;padding:3px 10px;margin:2px 4px 2px 0;background:var(--c-bg)">' +
-      mark + ' ' + escHtml(personInfo(p).name || p.phone) + ' <span style="color:var(--c-muted)">· ' + escHtml(STAGES[p.stage] || p.stage) + '</span></span>';
-  }).join('') || '<span style="color:var(--c-muted)">No candidates yet.</span>';
-  return '<tr class="cand-strip"><td colspan="10" style="font-size:12px;padding-top:4px;cursor:pointer" onclick="showRequest(\'' + escHtml(String(r.id)) + '\')">' +
-    '<strong style="margin-right:8px">Candidates (' + mine.length + ')</strong>' + chips + '</td></tr>';
-}
-
-function showRequest(id) {
-  openRequest(document.querySelector('#req-table-body tr[data-id="' + id + '"] button'));
-  $id('pl-detail').scrollIntoView({ behavior: 'smooth' });
-}
-
 function renderRequests() {
   var e = function(v){ return escHtml(v == null ? '' : String(v)); };
   var td = '<td style="font-size:12px;vertical-align:top">';
@@ -141,7 +123,7 @@ function renderRequests() {
       td + '<button class="btn-save" onclick="openRequest(this)">Candidates</button> ' +
         '<button class="btn-save" onclick="editRequest(this)">Edit</button> ' +
         '<button class="btn-save" onclick="addTrade(this)">+ Trade</button> ' +
-        '<button class="btn-suspend" onclick="deleteRequest(this)">Delete</button></td></tr>' + candidateStrip(r);
+        '<button class="btn-suspend" onclick="deleteRequest(this)">Delete</button></td></tr>';
   }).join('') || '<tr><td colspan="10" style="text-align:center;color:var(--c-muted);padding:20px">No requests yet.</td></tr>';
   renderCandidates();
 }
