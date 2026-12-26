@@ -17,15 +17,20 @@ function formatWorkerPay(value) {
   return /^[\d.+\-]+$/.test(value) ? '$' + value.replace('-', ' – $') + '/hr' : value;
 }
 
+// years is stored as 11 when the worker picked "10+"
 function experienceYears(list) {
+  var more = false;
   var months = (list || []).reduce(function(sum, x) {
-    return x.type === 'projects' ? sum : sum + (Number(x.years) || 0) * 12 + (Number(x.months) || 0);
+    if (x.type === 'projects') return sum;
+    if (x.years > 10) { more = true; return sum + 120; }
+    return sum + (Number(x.years) || 0) * 12 + (Number(x.months) || 0);
   }, 0);
-  return months ? (Math.round(months / 12 * 10) / 10) + ' yr' : '';
+  return months ? (Math.round(months / 12 * 10) / 10) + (more ? '+' : '') + ' yr' : '';
 }
 
 function experienceText(x) {
-  var length = x.type === 'projects' ? (x.projects || 0) + ' projects' : (x.years || 0) + 'y ' + (x.months || 0) + 'm';
+  var length = x.type === 'projects' ? (x.projects || 0) + ' projects'
+    : x.years > 10 ? '10+ yr' : (x.years || 0) + 'y ' + (x.months || 0) + 'm';
   return x.role + ' (' + length + ')' + (x.note ? ' – ' + x.note : '');
 }
 

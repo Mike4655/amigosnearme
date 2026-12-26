@@ -1255,8 +1255,8 @@
 
     <label id="job-alerts-row" style="display:flex;gap:8px;background:var(--c-bg);border-radius:var(--radius-md);padding:14px 16px;font-size:13px;color:var(--c-muted);margin:8px 0;cursor:pointer">
       <input type="checkbox" id="f-job-alerts" style="width:15px;height:15px;accent-color:var(--c-green);flex-shrink:0;margin-top:2px">
-      <span data-es><strong>(Opcional)</strong> Quiero recibir alertas de empleo futuras de AmigosNearMe por SMS, WhatsApp y correo electrónico, incluso mensajes automatizados. La frecuencia varía. Pueden aplicar cargos por mensajes y datos. Responda STOP para cancelar.</span>
-      <span data-en><strong>(Optional)</strong> I want to receive future job alerts from AmigosNearMe by SMS, WhatsApp and email, including automated messages. Message frequency varies. Message and data rates may apply. Reply STOP to cancel.</span>
+      <span data-es><strong>(Opcional)</strong> Quiero recibir alertas de empleo futuras de AmigosNearMe por SMS, WhatsApp y correo electrónico, incluso mensajes automatizados. La frecuencia varía. Responda STOP para cancelar.</span>
+      <span data-en><strong>(Optional)</strong> I want to receive future job alerts from AmigosNearMe by SMS, WhatsApp and email, including automated messages. Message frequency varies. Reply STOP to cancel.</span>
     </label>
 
     <div class="form-nav">
@@ -1412,7 +1412,7 @@ var docCount = 0;
 var _pendingPhotos = [];  // 선택된 File 객체 저장 (index → File)
 
 // wording of the job alerts checkbox; change this date when the wording changes
-var JOB_ALERTS_CONSENT_VERSION = '2026-12-26';
+var JOB_ALERTS_CONSENT_VERSION = '2026-12-26-2';
 function getJobAlertsConsent() {
   var agreed = !!(document.getElementById('f-job-alerts') || {}).checked;
   return { job_alerts_consent: agreed, job_alerts_consent_version: agreed ? JOB_ALERTS_CONSENT_VERSION : null };
@@ -1644,7 +1644,7 @@ function addExpEntry(data) {
         '<div style="font-size:11px;font-weight:600;color:var(--c-muted);margin-bottom:4px" data-es>Años</div>' +
         '<div style="font-size:11px;font-weight:600;color:var(--c-muted);margin-bottom:4px" data-en>Years</div>' +
         '<select id="exp-years-' + idx + '" style="width:100%;padding:7px 8px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;background:var(--c-surface)">' +
-          [0,1,2,3,4,5,6,7,8,9,10].map(function(n){ return '<option value="' + n + '"' + (data && data.years === n ? ' selected' : (n===0?' selected':'')) + '>' + n + '</option>'; }).join('') +
+          [0,1,2,3,4,5,6,7,8,9,10,11].map(function(n){ return '<option value="' + n + '"' + (data && data.years === n ? ' selected' : (n===0?' selected':'')) + '>' + (n > 10 ? '10+' : n) + '</option>'; }).join('') +
         '</select>' +
       '</div>' +
       '<div>' +

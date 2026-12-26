@@ -457,8 +457,8 @@
 
     <label id="wp-job-alerts-row" style="display:flex;gap:8px;font-size:12px;color:var(--c-muted);margin-bottom:16px;cursor:pointer">
       <input type="checkbox" id="wp-job-alerts" style="width:15px;height:15px;accent-color:var(--c-green);flex-shrink:0;margin-top:2px">
-      <span data-es><strong>(Opcional)</strong> Quiero recibir alertas de empleo futuras de AmigosNearMe por SMS, WhatsApp y correo electrónico, incluso mensajes automatizados. La frecuencia varía. Pueden aplicar cargos por mensajes y datos. Responda STOP para cancelar.</span>
-      <span data-en><strong>(Optional)</strong> I want to receive future job alerts from AmigosNearMe by SMS, WhatsApp and email, including automated messages. Message frequency varies. Message and data rates may apply. Reply STOP to cancel.</span>
+      <span data-es><strong>(Opcional)</strong> Quiero recibir alertas de empleo futuras de AmigosNearMe por SMS, WhatsApp y correo electrónico, incluso mensajes automatizados. La frecuencia varía. Responda STOP para cancelar.</span>
+      <span data-en><strong>(Optional)</strong> I want to receive future job alerts from AmigosNearMe by SMS, WhatsApp and email, including automated messages. Message frequency varies. Reply STOP to cancel.</span>
     </label>
     <button onclick="saveWorkerProfile()" id="wp-save-btn" style="padding:10px 24px;border-radius:var(--radius-sm);background:var(--c-green);color:#fff;font-size:14px;font-weight:600;border:none;cursor:pointer;font-family:var(--font-body)">
       <span data-es>Guardar cambios</span><span data-en>Save changes</span>
@@ -755,8 +755,8 @@ function renderWorker(w) {
         dur = e.projects + (isEn ? ' project' + (e.projects !== 1 ? 's' : '') : ' proyecto' + (e.projects !== 1 ? 's' : ''));
       } else {
         var parts = [];
-        if (e.years > 0) parts.push(e.years + (isEn ? ' yr' + (e.years !== 1 ? 's' : '') : ' año' + (e.years !== 1 ? 's' : '')));
-        if (e.months > 0) parts.push(e.months + (isEn ? ' mo' : ' mes' + (e.months !== 1 ? 'es' : '')));
+        if (e.years > 0) parts.push((e.years > 10 ? '10+' : e.years) + (isEn ? ' yr' + (e.years !== 1 ? 's' : '') : ' año' + (e.years !== 1 ? 's' : '')));
+        if (e.months > 0 && !(e.years > 10)) parts.push(e.months + (isEn ? ' mo' : ' mes' + (e.months !== 1 ? 'es' : '')));
         dur = parts.join(' ') || (isEn ? '< 1 month' : '< 1 mes');
       }
       var noteStr = e.note ? ' <span style="color:var(--c-hint);font-size:12px">— '+e.note+'</span>' : '';
@@ -1528,7 +1528,7 @@ function addWpExpEntry(data) {
     '<div id="wp-exp-time-' + idx + '" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px">' +
       '<div><div style="font-size:11px;font-weight:600;color:var(--c-muted);margin-bottom:4px"><span data-es>Años</span><span data-en>Years</span></div>' +
         '<select id="wp-exp-years-' + idx + '" style="width:100%;padding:7px 8px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;background:var(--c-surface)">' +
-          [0,1,2,3,4,5,6,7,8,9,10].map(function(n){ return '<option value="'+n+'"'+(data&&data.years===n?' selected':(n===0?' selected':''))+'>'+n+'</option>'; }).join('') +
+          [0,1,2,3,4,5,6,7,8,9,10,11].map(function(n){ return '<option value="'+n+'"'+(data&&data.years===n?' selected':(n===0?' selected':''))+'>'+(n>10?'10+':n)+'</option>'; }).join('') +
         '</select></div>' +
       '<div><div style="font-size:11px;font-weight:600;color:var(--c-muted);margin-bottom:4px"><span data-es>Meses</span><span data-en>Months</span></div>' +
         '<select id="wp-exp-months-' + idx + '" style="width:100%;padding:7px 8px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;background:var(--c-surface)">' +
@@ -1735,7 +1735,7 @@ async function saveWorkerProfile() {
         certifications:        document.getElementById('wp-certs').value.trim() || null,
         job_alerts_consent:    jobAlerts,
         // the version is recorded only when the box is newly checked here
-        ...(jobAlerts && !currentWorker.job_alerts_consent ? { job_alerts_consent_version: '2026-12-26' } : {}),
+        ...(jobAlerts && !currentWorker.job_alerts_consent ? { job_alerts_consent_version: '2026-12-26-2' } : {}),
         languages:             langs,
         payment_methods:       payMethods,
         profile_visible:       profileVisible,
