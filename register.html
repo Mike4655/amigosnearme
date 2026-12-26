@@ -1226,6 +1226,19 @@
         <div class="field-error" id="err-transport" data-es-text="Selecciona al menos una opción de transporte." data-en-text="Select at least one transportation option.">Selecciona al menos una opción de transporte.</div>
       </div>
 
+      <div class="form-card">
+        <div style="font-size:15px;font-weight:600;margin-bottom:6px"><span data-es>¿Quién le invitó? *</span><span data-en>Who invited you? *</span></div>
+        <label class="lang-toggle"><input type="radio" name="referrer" value="none" onchange="onReferrerChange()"> <span data-es>Nadie</span><span data-en>Nobody (none)</span></label>
+        <label class="lang-toggle"><input type="radio" name="referrer" value="someone" onchange="onReferrerChange()"> <span data-es>Una persona que conozco</span><span data-en>Someone I know</span></label>
+        <div id="referrer-fields" style="display:none;margin-top:8px">
+          <div style="font-size:13px;margin-bottom:4px"><span data-es>Su nombre</span><span data-en>Their name</span></div>
+          <input type="text" id="f-ref-name" autocomplete="off">
+          <div style="font-size:13px;margin:8px 0 4px"><span data-es>Su teléfono</span><span data-en>Their phone number</span></div>
+          <input type="tel" id="f-ref-phone" autocomplete="off" placeholder="(404) 000-0000">
+        </div>
+        <div class="field-error" id="err-referrer" data-es-text="Elija Nadie, o escriba el nombre y un teléfono válido (no el suyo)." data-en-text="Choose Nobody, or enter their name and a valid phone number (not yours).">Elija Nadie, o escriba el nombre y un teléfono válido (no el suyo).</div>
+      </div>
+
     </div><!-- /worker-extra-cards -->
 
     <!-- Worker 전용 프로필 사진 (1장) -->
@@ -1419,6 +1432,30 @@ function getJobAlertsConsent() {
 }
 
 // optional questions: English, tools, start date, certifications
+function phoneDigits(v) {
+  var d = String(v || '').replace(/\D/g, '');
+  return d.length === 11 && d.charAt(0) === '1' ? d.slice(1) : d;
+}
+function onReferrerChange() {
+  var c = document.querySelector('input[name="referrer"]:checked');
+  document.getElementById('referrer-fields').style.display = c && c.value === 'someone' ? 'block' : 'none';
+  hideError('err-referrer');
+}
+function getReferrer() {
+  var c = document.querySelector('input[name="referrer"]:checked');
+  if (!c || c.value !== 'someone') return { referrer_name: null, referrer_phone: null };
+  return { referrer_name: document.getElementById('f-ref-name').value.trim(),
+           referrer_phone: '+1' + phoneDigits(document.getElementById('f-ref-phone').value) };
+}
+function referrerValid() {
+  var c = document.querySelector('input[name="referrer"]:checked');
+  if (!c) return false;
+  if (c.value === 'none') return true;
+  var phone = phoneDigits(document.getElementById('f-ref-phone').value);
+  return !!document.getElementById('f-ref-name').value.trim() && phone.length === 10 &&
+         phone !== phoneDigits((document.getElementById('f-phone') || {}).value);
+}
+
 function getWorkerExtraAnswers() {
   var val = function(id) { return ((document.getElementById(id) || {}).value || '').trim() || null; };
   return { english_level: val('f-wkr-english'), own_tools: val('f-wkr-tools'),
@@ -1920,6 +1957,7 @@ async function goSuccess(isZelle, isAch) {
               desired_pay: getWorkerDesiredPay(),
               ...getWorkerExtraAnswers(),
               ...getJobAlertsConsent(),
+              ...getReferrer(),
               driver_license: _hasLicense ? { has_license: true, state: _licenseState, class: _licenseClass } : { has_license: false },
               transportation: _transport,
               experience: collectExperiences(),
@@ -2011,6 +2049,7 @@ async function goSuccess(isZelle, isAch) {
                 desired_pay: getWorkerDesiredPay(),
                 ...getWorkerExtraAnswers(),
                 ...getJobAlertsConsent(),
+                ...getReferrer(),
                 driver_license: _hasLic ? { has_license: true, state: _licSt, class: _licCl } : { has_license: false },
                 transportation: _trans,
                 experience: collectExperiences(),
@@ -3107,6 +3146,13 @@ function validateStep4() {
       valid = false;
     } else {
       hideError('err-transport');
+    }
+
+    if (!referrerValid()) {
+      showError('err-referrer');
+      valid = false;
+    } else {
+      hideError('err-referrer');
     }
 
     // State is required; city is optional

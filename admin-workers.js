@@ -82,7 +82,10 @@ function buildPerson(p, ctx) {
   p.payType = (m.tax_preference || '').toUpperCase();
   p.language = m.preferred_lang || l.pref_lang || '';
   p.experience = (m.experience || []).map(experienceText).join('; ');
-  p.referrer = [l.ref_name, l.ref_phone].filter(Boolean).join(' ');
+  p.referrerPhone = normalizePhone(m.referrer_phone || l.ref_phone);
+  p.referrerName = m.referrer_name || l.ref_name || '';
+  p.referrer = [p.referrerName, p.referrerPhone || l.ref_phone].filter(Boolean).join(' ');
+  p.brought = [];
 
   p.alerts = jobAlertsState(p.member, p.lead, note);
   if (p.member && m.account_status === 'deleted') p.alerts = { state: 'Stopped', date: '' };
@@ -129,7 +132,12 @@ function mergeWorkers(data) {
     byKey[p.key] = p;
     list.push(p);
   });
-  return list.map(function(p) { return buildPerson(p, ctx); });
+  var people = list.map(function(p) { return buildPerson(p, ctx); });
+  people.forEach(function(p) {
+    var by = p.referrerPhone && byKey[p.referrerPhone];
+    if (by && by !== p) { by.brought.push(p.name); p.referrerName = by.name; }
+  });
+  return people;
 }
 
 async function loadWorkers() {
@@ -142,7 +150,7 @@ async function loadWorkers() {
   var sb = getSupabase();
   try {
     var res = await Promise.all([
-      sb.from('businesses').select('id, owner_id, business_name, trade_name, whatsapp_phone, service_area, staffing_types, staffing_type_other, staffing_availability, account_status, preferred_lang, created_at, desired_pay, tax_preference, experience, work_auth, transportation, driver_license, english_level, own_tools, certifications, available_from, job_alerts_consent, job_alerts_consent_at, job_alerts_withdrawn_at').eq('is_worker', true).order('created_at', { ascending: false }),
+      sb.from('businesses').select('id, owner_id, business_name, trade_name, whatsapp_phone, service_area, staffing_types, staffing_type_other, staffing_availability, account_status, preferred_lang, created_at, desired_pay, tax_preference, experience, work_auth, transportation, driver_license, english_level, own_tools, certifications, available_from, job_alerts_consent, job_alerts_consent_at, job_alerts_withdrawn_at, referrer_name, referrer_phone').eq('is_worker', true).order('created_at', { ascending: false }),
       sb.from('worker_leads').select('*').order('created_at', { ascending: false }),
       sb.from('worker_admin').select('*'),
       sb.from('staff_requests').select('id, company_name, trade, trade_other'),
@@ -181,7 +189,7 @@ function workerDetails(p) {
     ['Tools', p.tools], ['Certifications', p.certs], ['Work authorized', p.workAuth], ['Transport', p.transport],
     ['Driver license', p.license], ['Pay type', p.payType], ['Experience', p.experience],
     ['Crew leader', p.lead && p.lead.crew_leader], ['Crew size', p.lead && p.lead.crew_size],
-    ['Form history', p.lead && p.lead.history], ['Referred by', p.referrer],
+    ['Form history', p.lead && p.lead.history], ['Referred by', p.referrer], ['Brought', p.brought.join(', ')],
     ['Form submitted', p.lead && p.lead.submitted_at], ['Registered', p.member && String(p.member.created_at || '').slice(0, 10)]]
     .filter(function(x) { return x[1]; }).map(function(x) { return '<div><strong>' + x[0] + ':</strong> ' + e(x[1]) + '</div>'; }).join('');
   var jobs = p.history.map(function(h) {
@@ -230,6 +238,7 @@ function workerRow(p) {
 
   return '<tr data-key="' + e(p.key) + '">' +
     td + '<strong>' + e(p.name) + '</strong> <span class="basic-badge">' + p.source + '</span>' +
+      small(p.referrerName ? 'Referred by ' + e(p.referrerName) : '') + small(p.brought.length ? 'Brought ' + p.brought.length : '') +
       '<details' + (_workerOpen[p.key] ? ' open' : '') + ' ontoggle="rememberWorkerOpen(this)"><summary style="cursor:pointer;color:var(--c-muted)">Details</summary>' + workerDetails(p) + '</details></td>' +
     td + phone + invite + '</td>' +
     td + e(p.state) + '</td>' +
@@ -337,7 +346,7 @@ function workersCSV(list) {
   var columns = [['Name', 'name'], ['Source', 'source'], ['Phone', function(p) { return phone(p.phone); }], ['Email', 'email'], ['State', 'state'],
     ['Trades', 'trades'], ['Experience', 'years'], ['Pay', 'pay'], ['Can start', 'start'], ['Availability', 'availability'], ['English', 'english'],
     ['Tools', 'tools'], ['Certifications', 'certs'], ['Transport', 'transport'], ['Driver license', 'license'], ['Work authorized', 'workAuth'],
-    ['Pay type', 'payType'], ['Language', 'language'], ['Work history', 'experience'], ['Referred by', 'referrer'],
+    ['Pay type', 'payType'], ['Language', 'language'], ['Work history', 'experience'], ['Referred by', 'referrer'], ['Brought', function(p) { return p.brought.join('; '); }],
     ['Job alerts', function(p) { return p.alerts.state; }], ['Job alerts date', function(p) { return String(p.alerts.date).slice(0, 10); }],
     ['Share consent', function(p) { return p.share ? 'Y' : 'N'; }], ['Sent', 'sent'], ['Hired', 'hired'], ['Last job', 'lastJob'],
     ['Status', function(p) { return LEAD_STATUSES[p.status] || p.status; }], ['Account', 'account'], ['Notes', 'notes']];

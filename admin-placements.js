@@ -55,8 +55,8 @@ async function loadPlacements() {
   var r = await sb.from('staff_requests').select('*').order('created_at', { ascending: false });
   var p = await sb.from('placements').select('*').order('created_at', { ascending: true });
   // candidates to pick from: form leads and registered workers (the admin may read both)
-  var l = await sb.from('worker_leads').select('phone, full_name, state, main_trade_key, trade_fixed, other_trade_key, years, english, transport, certs, consent_share, status');
-  var m = await sb.from('businesses').select('business_name, whatsapp_phone, service_area, staffing_types, staffing_type_other, account_status').eq('is_worker', true);
+  var l = await sb.from('worker_leads').select('phone, full_name, state, main_trade_key, trade_fixed, other_trade_key, years, english, transport, certs, consent_share, status, ref_name, ref_phone');
+  var m = await sb.from('businesses').select('business_name, whatsapp_phone, service_area, staffing_types, staffing_type_other, account_status, referrer_name, referrer_phone').eq('is_worker', true);
   var n = await sb.from('worker_admin').select('phone, status');
   var err = r.error || p.error || l.error || m.error || n.error;
   if (err) { plMessage('Could not load: ' + err.message, true); return; }
@@ -70,12 +70,14 @@ async function loadPlacements() {
   (m.data || []).filter(function(w){ return w.account_status === 'active'; }).forEach(function(w) {
     var phone = normalizePhone(w.whatsapp_phone);
     if (phone) byPhone[phone] = { phone: phone, name: w.business_name || '', source: 'member', share: false,
-      trades: workerTradeKeys(w), state: memberState(w.service_area) };
+      trades: workerTradeKeys(w), state: memberState(w.service_area),
+      refPhone: normalizePhone(w.referrer_phone), refName: w.referrer_name || '' };
   });
   (l.data || []).forEach(function(x) {   // a lead carries the sharing consent, so it wins
     if (x.status === 'rejected') return;
     byPhone[x.phone] = { phone: x.phone, name: x.full_name || '', source: 'lead', share: !!x.consent_share,
-      trades: [x.trade_fixed || x.main_trade_key, x.other_trade_key].filter(Boolean).map(tradeKey), state: x.state || '', lead: x };
+      trades: [x.trade_fixed || x.main_trade_key, x.other_trade_key].filter(Boolean).map(tradeKey), state: x.state || '', lead: x,
+      refPhone: normalizePhone(x.ref_phone) || (byPhone[x.phone] || {}).refPhone, refName: x.ref_name || (byPhone[x.phone] || {}).refName };
   });
   // rejected on the Workers tab
   n.data.forEach(function(x){ if (x.status === 'rejected') delete byPhone[x.phone]; });
@@ -257,6 +259,29 @@ function personInfo(p) {
   return { name: p.worker_name || x.name, line: [x.state, l.pay, x.source].filter(Boolean).join(' · ') };
 }
 
+// people this candidate invited
+function teamOf(phone) { return _people.filter(function(x){ return x.refPhone === phone && x.phone !== phone; }); }
+function referralInfo(p) {
+  var x = _people.find(function(y){ return y.phone === p.phone; }) || {};
+  var by = x.refPhone && _people.find(function(y){ return y.phone === x.refPhone; });
+  var name = by ? by.name : x.refName;
+  var team = teamOf(p.phone);
+  return (name ? '<div>Referred by ' + escHtml(name) + '</div>' : '') + (team.length
+    ? '<div title="' + escHtml(team.map(function(t){ return t.name; }).join(', ')) + '">Brought ' + team.length +
+      ' <button class="btn-save" onclick="addTeam(this)">+ Add team</button></div>' : '');
+}
+function addTeam(el) {
+  var id = el.closest('tr').dataset.id;
+  var p = _places.find(function(x){ return String(x.id) === id; });
+  var used = {};
+  _places.forEach(function(x){ if (x.request_id === p.request_id) used[x.phone] = true; });
+  var rows = teamOf(p.phone).filter(function(t){ return !used[t.phone]; }).map(function(t) {
+    var row = newPlacement(t.phone, 'candidate'); row.request_id = p.request_id; return row;
+  });
+  if (!rows.length) { plMessage('Their team is already on the list'); return; }
+  return insertPlacements(rows);
+}
+
 // does the candidate's trade fit what this request needs?
 function tradeMatch(r, p) {
   var x = _people.find(function(y){ return y.phone === p.phone; });
@@ -292,7 +317,7 @@ function renderCandidates() {
     var r = requestOf(p);
     var options = Object.keys(STAGES).map(function(k){ return '<option value="' + k + '"' + (p.stage === k ? ' selected' : '') + '>' + STAGES[k] + '</option>'; }).join('');
     return '<tr data-id="' + e(p.id) + '">' +
-      td + '<strong>' + e(personInfo(p).name || '(no name)') + '</strong><div style="color:var(--c-' + (personInfo(p).missing ? 'accent' : 'muted') + ')">' + e(personInfo(p).line) + '</div></td>' +
+      td + '<strong>' + e(personInfo(p).name || '(no name)') + '</strong><div style="color:var(--c-' + (personInfo(p).missing ? 'accent' : 'muted') + ')">' + e(personInfo(p).line) + '</div>' + referralInfo(p) + '</td>' +
       td + tradeMatch(r, p) + '</td>' +
       td + '<a href="https://wa.me/' + p.phone.replace(/\D/g, '') + '" target="_blank" rel="noopener">' + e(p.phone) + '</a></td>' +
       td + '<label><input type="checkbox"' + (p.share_ok ? ' checked' : '') + ' onchange="savePlacement(this, \'share_ok\')"> OK to share</label></td>' +
