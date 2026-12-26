@@ -454,7 +454,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="us-states.js?v=1"></script>
-<script src="worker-trades.js?v=3"></script>
+<script src="worker-trades.js?v=4"></script>
 <script src="supabase-client.js?v=3"></script>
 <script>
 buildTradeCheckboxes('wp-types-grid');
@@ -1404,6 +1404,7 @@ document.addEventListener('change', function(e) {
   refreshWpExpRoles();
 });
 
+watchTradeLimit('wp-type-other', function() { return wpTradeKeys().length; });
 var _wpExpEntries = [];
 var _wpExpRoles = ['Cook','Line Cook','Kitchen Helper','Dishwasher','Server','Mover','Driver','Loader/Unloader','General Laborer','Carpenter','Painter','Drywall','Roofer','Warehouse Worker','Picker/Packer','Forklift Operator','Cleaner','Janitor','Farm Worker','Valet','Event Staff','Landscaping','Security Guard','Other'];
 

@@ -168,3 +168,24 @@ function fillExpRole(select, otherInput, keys, typed, isEn, initial) {
     otherInput.placeholder = isEn ? 'e.g. Forklift mechanic' : 'ej. Mecánico de montacargas';
   }
 }
+
+// Keep the typed-trade box within the limit: closed when 3 are already picked, extra entries cut off
+function watchTradeLimit(inputId, pickedCount) {
+  function apply() {
+    var box = document.getElementById(inputId);
+    if (!box) return;
+    var isEn = document.body.classList.contains('en');
+    var room = MAX_TRADES - pickedCount();
+    var typed = typedTrades(box.value);
+    if (typed.length > Math.max(room, 0)) box.value = typed.slice(0, Math.max(room, 0)).join(', ');
+    box.disabled = room <= 0 && !box.value;
+    if (!box.dataset.hint) box.dataset.hint = box.placeholder;
+    box.placeholder = box.disabled
+      ? (isEn ? 'You already chose 3 trades' : 'Ya eligió 3 oficios')
+      : box.dataset.hint;
+    box.style.opacity = box.disabled ? '0.55' : '1';
+  }
+  ['input', 'change', 'click', 'focusin'].forEach(function(type) { document.addEventListener(type, apply); });
+  new MutationObserver(apply).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  setTimeout(apply, 1500);
+}
