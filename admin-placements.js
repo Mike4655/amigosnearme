@@ -99,13 +99,45 @@ function memberState(area) {
   return stateInArea(area) || 'Georgia';
 }
 
+// one company request (all its trades) per page, numbered in the order received
+var _pageGroup = null;   // null = the newest request
+function requestGroups() {
+  var first = {};
+  _reqs.forEach(function(r){ if (!first[r.group_id] || r.created_at < first[r.group_id]) first[r.group_id] = r.created_at; });
+  return Object.keys(first).sort(function(a, b){ return String(first[a]).localeCompare(String(first[b])); });
+}
+
+function goToPage(n) {
+  var groups = requestGroups();
+  _pageGroup = groups[Math.max(0, Math.min(groups.length - 1, n))];
+  _reqId = null;
+  clearRequestForm();
+  renderRequests();
+}
+
+function renderPager() {
+  var groups = requestGroups();
+  if (groups.indexOf(_pageGroup) === -1) _pageGroup = groups.length ? groups[groups.length - 1] : null;
+  var at = groups.indexOf(_pageGroup);
+  var button = function(label, n, off) { return '<button class="btn-save" onclick="goToPage(' + n + ')"' + (off ? ' disabled style="opacity:0.35;cursor:default"' : '') + '>' + label + '</button>'; };
+  var options = groups.map(function(g, i) {
+    var r = _reqs.find(function(x){ return x.group_id === g; });
+    return '<option value="' + i + '"' + (i === at ? ' selected' : '') + '>' + (i + 1) + '. ' + escHtml(String(r.company_name)) +
+      (_reqs.some(function(x){ return x.group_id === g && x.status === 'new'; }) ? ' 🔔' : '') + '</option>';
+  }).join('');
+  $id('pl-pager').innerHTML = groups.length ? button('◀ Prev', at - 1, at <= 0) +
+    ' <select class="filter-select" onchange="goToPage(Number(this.value))">' + options + '</select> ' +
+    button('Next ▶', at + 1, at >= groups.length - 1) + ' <span style="font-size:12px;color:var(--c-muted)">Request ' + (at + 1) + ' of ' + groups.length + '</span>' : '';
+}
+
 function renderRequests() {
   var e = function(v){ return escHtml(v == null ? '' : String(v)); };
   var td = '<td style="font-size:12px;vertical-align:top">';
   var all = summarize(_places);
   $id('pl-totals').textContent = _reqs.filter(function(r){ return r.status === 'open'; }).length + ' open trade requests · ' +
     all.started + ' started · fees due ' + money(all.due) + ' · collected ' + money(all.paid);
-  $id('req-table-body').innerHTML = _reqs.map(function(r) {
+  renderPager();
+  $id('req-table-body').innerHTML = _reqs.filter(function(r){ return r.group_id === _pageGroup; }).map(function(r) {
     var s = summarize(_places.filter(function(p){ return p.request_id === r.id; }));
     var same = _reqs.filter(function(x){ return x.group_id === r.group_id; });
     var part = same.length > 1 ? '<div style="color:var(--c-accent)">Trade ' + (same.indexOf(r) + 1) + ' of ' + same.length + '</div>' : '';
@@ -187,6 +219,7 @@ async function saveRequest() {
     res = await getSupabase().from('staff_requests').update(shared).eq('group_id', _groupFor);
   }
   if (res.error) { plMessage('Not saved: ' + res.error.message, true); return; }
+  if (!_editId && !_groupFor) { _pageGroup = null; _reqId = null; }
   clearRequestForm();
   plMessage('✓ Request saved');
   await loadPlacements();
