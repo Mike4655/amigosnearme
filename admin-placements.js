@@ -63,6 +63,7 @@ async function loadPlacements() {
   // keep the trades of one request next to each other, newest request first
   var newest = {};
   r.data.forEach(function(x){ if (!newest[x.group_id] || x.created_at > newest[x.group_id]) newest[x.group_id] = x.created_at; });
+  r.data.forEach(function(q){ if (q.trade) q.trade = tradeKey(q.trade); });
   _reqs = r.data.sort(function(a, b){ return newest[b.group_id].localeCompare(newest[a.group_id]) || a.group_id.localeCompare(b.group_id) || String(a.trade).localeCompare(String(b.trade)); });
   _places = p.data;
   var byPhone = {};
@@ -74,7 +75,7 @@ async function loadPlacements() {
   (l.data || []).forEach(function(x) {   // a lead carries the sharing consent, so it wins
     if (x.status === 'rejected') return;
     byPhone[x.phone] = { phone: x.phone, name: x.full_name || '', source: 'lead', share: !!x.consent_share,
-      trades: [x.trade_fixed || x.main_trade_key, x.other_trade_key].filter(Boolean), state: x.state || '', lead: x };
+      trades: [x.trade_fixed || x.main_trade_key, x.other_trade_key].filter(Boolean).map(tradeKey), state: x.state || '', lead: x };
   });
   // rejected on the Workers tab
   n.data.forEach(function(x){ if (x.status === 'rejected') delete byPhone[x.phone]; });

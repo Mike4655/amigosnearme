@@ -63,7 +63,7 @@ function buildPerson(p, ctx) {
   if (!trades.length && p.lead) {
     var main = mainTradeKey(l);
     trades = [main ? tradeEn(main) : l.main_trade, /ninguno|none/i.test(l.other_trade || '') ? '' : l.other_trade].filter(Boolean);
-    p.tradeKeys = [main, l.other_trade_key].filter(Boolean);
+    p.tradeKeys = [main, tradeKey(l.other_trade_key)].filter(Boolean);
   }
   p.trades = trades.join(', ');
 

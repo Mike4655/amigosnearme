@@ -242,7 +242,7 @@
     <div id="wp-types-wrap" style="margin-bottom:16px">
       <label style="font-size:12px;color:var(--c-muted);display:block;margin-bottom:8px"><span data-es>Tipos de trabajo *</span><span data-en>Job types *</span></label>
       <div style="font-size:13px;font-weight:600;color:var(--c-text);background:var(--c-accent-light);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:10px;line-height:1.5" data-es>Importante: elija máximo 3 oficios. Excepto Ayudante, elija solo oficios en los que tenga varios años de experiencia.</div>
-          <div style="font-size:13px;font-weight:600;color:var(--c-text);background:var(--c-accent-light);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:10px;line-height:1.5" data-en>Important: choose up to 3 trades. Except Helper / Laborer, choose only trades in which you have several years of experience.</div>
+          <div style="font-size:13px;font-weight:600;color:var(--c-text);background:var(--c-accent-light);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:10px;line-height:1.5" data-en>Important: choose up to 3 trades. Except Helper, choose only trades in which you have several years of experience.</div>
       <div id="wp-types-grid" style="display:flex;flex-wrap:wrap;gap:8px" onclick="(function(e){if(e.target.type==='checkbox'&&e.target.checked){var w=document.getElementById('wp-types-wrap');if(w)w.classList.remove('wp-section-error');}})(event)"></div>
       <div style="margin-top:10px">
         <div style="font-size:11px;font-weight:600;color:var(--c-muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px"><span data-es>Otro tipo (escribe aquí)</span><span data-en>Other type (type here)</span></div>
@@ -498,7 +498,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="us-states.js?v=1"></script>
-<script src="worker-trades.js?v=5"></script>
+<script src="worker-trades.js?v=6"></script>
 <script src="supabase-client.js?v=4"></script>
 <script>
 buildTradeCheckboxes('wp-types-grid');

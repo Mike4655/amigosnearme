@@ -21,10 +21,9 @@ var TRADE_GROUPS = [
     ['welding', 'Soldadura', 'Welding'],
     ['ironwork_rebar', 'Hierro estructural y varilla', 'Ironwork and rebar'],
     ['scaffolding', 'Andamios', 'Scaffolding'],
-    ['construction_laborer', 'Ayudante de construcción', 'Construction laborer']
+    ['construction_laborer', 'Ayudante', 'Helper']
   ]},
   { es: 'Manufactura y almacén', en: 'Manufacturing & warehouse', items: [
-    ['helper', 'Ayudante', 'Helper'],
     ['production_assembly', 'Línea de producción y ensamble', 'Production line and assembly'],
     ['packaging', 'Empaque', 'Packaging'],
     ['quality_inspector', 'Control de calidad', 'Quality inspector'],
@@ -48,6 +47,7 @@ TRADE_GROUPS.forEach(function(g) {
 
 // Values saved before this list existed
 var TRADE_ALIASES = {
+  helper: 'construction_laborer',
   construction: 'construction_laborer', construction_day_labor: 'construction_laborer',
   commercial_cleaning: 'cleaning', commercial_cleaning_crews: 'cleaning'
 };
@@ -75,15 +75,20 @@ function tradeLabel(value, isEn) {
   return l ? l[isEn ? 'en' : 'es'] : value;
 }
 
+// Names a trade can arrive under (the Google Form and older entries still use the former ones)
+var TRADE_OLD_NAMES = { construction_laborer: ['construction laborer', 'ayudante de construcción', 'laborer'] };
+function tradeNames(k) {
+  return [TRADE_LABELS[k].en.toLowerCase(), TRADE_LABELS[k].es.toLowerCase()].concat(TRADE_OLD_NAMES[k] || []);
+}
+
 // A worker's trade keys, including free-text entries that exactly name a trade
 function workerTradeKeys(w) {
-  var keys = (w.staffing_types || []).map(tradeKey);
+  var keys = (w.staffing_types || []).map(tradeKey).filter(function(k, i, a) { return a.indexOf(k) === i; });
   (w.staffing_type_other || '').split(',').forEach(function(text) {
     var t = text.trim().toLowerCase();
     if (!t) return;
     TRADE_KEYS.forEach(function(k) {
-      var l = TRADE_LABELS[k];
-      if ((k === t || l.en.toLowerCase() === t || l.es.toLowerCase() === t) && keys.indexOf(k) === -1) keys.push(k);
+      if ((k === t || tradeNames(k).indexOf(t) !== -1) && keys.indexOf(k) === -1) keys.push(k);
     });
   });
   return keys;

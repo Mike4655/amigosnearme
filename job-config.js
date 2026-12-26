@@ -12,7 +12,8 @@ JOB_CATEGORIES.push({ value: 'other', es: 'Otro', en: 'Other' });
 var LEGACY_JOB_CATEGORIES = {
   kitchen: { en: 'Kitchen', es: 'Cocina' }, kitchen_restaurant: { en: 'Kitchen', es: 'Cocina' },
   construction: { en: 'Construction', es: 'Construcción' }, moving: { en: 'Moving', es: 'Mudanzas' },
-  other_general_labor: { en: 'General Labor', es: 'Mano de obra' }
+  other_general_labor: { en: 'General Labor', es: 'Mano de obra' },
+  helper: { en: 'Helper', es: 'Ayudante' }
 };
 
 var JOB_WORK_TYPES = [

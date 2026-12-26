@@ -17,7 +17,7 @@ var LEAD_COLUMNS = {
 var LEAD_STATUSES = { new: 'New', contacted: 'Contacted', qualified: 'Qualified', rejected: 'Rejected' };
 
 // the admin's choice wins over what the form said; uploads never touch trade_fixed
-function mainTradeKey(l) { return l.trade_fixed || l.main_trade_key; }
+function mainTradeKey(l) { return tradeKey(l.trade_fixed || l.main_trade_key); }
 
 function parseCSV(text) {
   var rows = [], row = [], cell = '', quoted = false;
@@ -46,7 +46,7 @@ function normalizePhone(value) {
 function leadTradeKey(value) {
   var parts = String(value || '').split(' / ').map(function(s){ return s.trim().toLowerCase(); });
   return TRADE_KEYS.find(function(k) {
-    return parts.indexOf(TRADE_LABELS[k].en.toLowerCase()) !== -1 || parts.indexOf(TRADE_LABELS[k].es.toLowerCase()) !== -1;
+    return tradeNames(k).some(function(n){ return parts.indexOf(n) !== -1; });
   }) || null;
 }
 
