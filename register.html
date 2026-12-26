@@ -1389,7 +1389,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="us-states.js?v=1"></script>
 <script src="worker-trades.js?v=5"></script>
-<script src="supabase-client.js?v=3"></script>
+<script src="supabase-client.js?v=4"></script>
 <script src="https://js.braintreegateway.com/web/dropin/1.43.0/js/dropin.min.js"></script>
 <script>
 // ?type=staffing 진입 시 step-1을 보여줬다가 step-2로 전환하는 flash 방지
@@ -3296,20 +3296,15 @@ function prefillWorkerForm(biz) {
 async function confirmDeleteWorkerAccountFromRegister() {
   var isEn = document.body.classList.contains('en');
   var msg = isEn
-    ? 'Are you sure you want to delete your account? Your public profile will be permanently removed. This cannot be undone.'
-    : '¿Estás seguro de que quieres eliminar tu cuenta? Tu perfil público será eliminado de forma permanente. Esta acción no se puede deshacer.';
+    ? 'Delete your account? Your login, profile and photos will be permanently deleted. This cannot be undone. We only keep records of jobs where you were hired, and your phone number so you stop getting alerts.'
+    : '¿Eliminar tu cuenta? Tu acceso, perfil y fotos se borrarán de forma permanente. Esta acción no se puede deshacer. Solo conservamos los registros de los trabajos en los que fuiste contratado y tu número de teléfono para que no recibas alertas.';
   if (!window.confirm(msg)) return;
 
   var errEl = document.getElementById('reg-delete-err');
   if (errEl) errEl.style.display = 'none';
 
   try {
-    var sb = getSupabase();
-    var { error } = await sb.from('businesses')
-      .update({ account_status: 'deleted' })
-      .eq('id', window._editBizId);
-    if (error) throw error;
-    await sb.auth.signOut();
+    await deleteWorkerAccount(window._editBizId);
     window.location.href = 'login.html?reason=deleted';
   } catch(e) {
     if (errEl) {

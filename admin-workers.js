@@ -85,6 +85,7 @@ function buildPerson(p, ctx) {
   p.referrer = [l.ref_name, l.ref_phone].filter(Boolean).join(' ');
 
   p.alerts = jobAlertsState(p.member, p.lead, note);
+  if (p.member && m.account_status === 'deleted') p.alerts = { state: 'Stopped', date: '' };
   p.share = !!l.consent_share;
 
   // status and notes live on the form record; members without one use worker_admin

@@ -499,7 +499,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="us-states.js?v=1"></script>
 <script src="worker-trades.js?v=5"></script>
-<script src="supabase-client.js?v=3"></script>
+<script src="supabase-client.js?v=4"></script>
 <script>
 buildTradeCheckboxes('wp-types-grid');
 var CAT_LABELS_ES = { staffing:'👷 Personal / Mano de Obra',landscaping:'🌿 Landscaping', cleaning:'🧹 Limpieza', construction:'🏗️ Construcción', painting:'🪟 Pintura', moving:'📦 Mudanzas', plumbing:'🔧 Plomería', electrical:'⚡ Electricidad', tree_removal:'🌳 Árboles', food:'🍽️ Comida', auto:'🚗 Autos', translation:'🗣️ Traducción', real_estate:'🏠 Bienes Raíces' };
@@ -1357,20 +1357,15 @@ function toggleEditProfile() {
 async function confirmDeleteWorkerAccount() {
   var isEn = document.body.classList.contains('en');
   var msg = isEn
-    ? 'Are you sure you want to delete your account? Your profile will be permanently removed. This cannot be undone.'
-    : '¿Estás seguro de que quieres eliminar tu cuenta? Tu perfil será eliminado de forma permanente. Esta acción no se puede deshacer.';
+    ? 'Delete your account? Your login, profile and photos will be permanently deleted. This cannot be undone. We only keep records of jobs where you were hired, and your phone number so you stop getting alerts.'
+    : '¿Eliminar tu cuenta? Tu acceso, perfil y fotos se borrarán de forma permanente. Esta acción no se puede deshacer. Solo conservamos los registros de los trabajos en los que fuiste contratado y tu número de teléfono para que no recibas alertas.';
   if (!window.confirm(msg)) return;
 
   var errEl = document.getElementById('wp-delete-err');
   errEl.style.display = 'none';
 
   try {
-    var sb = getSupabase();
-    var { error } = await sb.from('businesses')
-      .update({ account_status: 'deleted' })
-      .eq('id', currentWorker.id);
-    if (error) throw error;
-    await sb.auth.signOut();
+    await deleteWorkerAccount(currentWorker.id);
     window.location.href = 'login.html?reason=deleted';
   } catch(e) {
     errEl.textContent = isEn ? '❌ Could not delete account. Try again.' : '❌ No se pudo eliminar la cuenta. Intenta de nuevo.';

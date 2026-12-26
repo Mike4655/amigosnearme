@@ -276,3 +276,18 @@ async function redirectIfLoggedIn(redirectTo = 'dashboard.html') {
   }
   return false;
 }
+
+// Permanently removes the signed-in worker's photos, profile and login.
+async function deleteWorkerAccount(bizId) {
+  const sb = getSupabase();
+  const bucket = sb.storage.from('business-photos');
+  const list = await bucket.list(bizId, { limit: 1000 });
+  if (list.error) throw list.error;
+  if (list.data.length) {
+    const removed = await bucket.remove(list.data.map(f => bizId + '/' + f.name));
+    if (removed.error) throw removed.error;
+  }
+  const { error } = await sb.rpc('delete_my_worker_account');
+  if (error) throw error;
+  await sb.auth.signOut({ scope: 'local' });
+}
