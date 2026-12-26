@@ -271,15 +271,17 @@
 
     <!-- Approximate Rate -->
     <div style="margin-bottom:16px">
-      <label style="font-size:12px;color:var(--c-muted);display:block;margin-bottom:4px"><span data-es>Tarifa aproximada</span><span data-en>Approximate rate</span></label>
-      <select id="wp-desired-pay" style="width:100%;padding:9px 12px;border-radius:var(--radius-sm);border:0.5px solid var(--c-border);font-size:14px;font-family:var(--font-body);background:var(--c-bg)">
-        <option value=""><span data-es>Selecciona un rango...</span><span data-en>Select a range...</span></option>
-        <option value="15-18">$15 – $18 / hora · hour</option>
-        <option value="18-22">$18 – $22 / hora · hour</option>
-        <option value="22-28">$22 – $28 / hora · hour</option>
-        <option value="28+">$28+ / hora · hour</option>
-        <option value="negotiable">A negociar · Negotiable</option>
+      <label style="font-size:12px;color:var(--c-muted);display:block;margin-bottom:4px"><span data-es>Pago por hora deseado</span><span data-en>Desired hourly pay</span></label>
+      <select id="wp-desired-pay" onchange="toggleWpCustomPay()" style="width:100%;padding:9px 12px;border-radius:var(--radius-sm);border:0.5px solid var(--c-border);font-size:14px;font-family:var(--font-body);background:var(--c-bg)">
+        <option value="">Selecciona un rango... · Select a range...</option>
+        <option value="15-20">$15 – $20 / hora · hour</option>
+        <option value="21-25">$21 – $25 / hora · hour</option>
+        <option value="26-30">$26 – $30 / hora · hour</option>
+        <option value="31-35">$31 – $35 / hora · hour</option>
+        <option value="36-40">$36 – $40 / hora · hour</option>
+        <option value="custom">Escribir otra cantidad · Enter my own amount</option>
       </select>
+      <input type="number" id="wp-desired-pay-custom" min="1" step="0.01" inputmode="decimal" placeholder="$ / hora · hour" style="display:none;margin-top:8px;width:100%;padding:9px 12px;border-radius:var(--radius-sm);border:0.5px solid var(--c-border);font-size:14px;font-family:var(--font-body);background:var(--c-bg)">
     </div>
 
     <!-- Service Areas -->
@@ -466,6 +468,47 @@ var currentSession = null;
 var currentUserType = null;
 var _lastContactArgs = null; // {type, credits}
 
+// desired_pay holds a range ("15-20"), a typed amount ("45"), or an older value ("18-22", "28+", "negotiable")
+function formatDesiredPay(value, isEn) {
+  if (value === 'negotiable') return isEn ? 'Negotiable' : 'A negociar';
+  var safe = String(value).replace(/[^0-9.+\-]/g, '');
+  return '$' + safe.replace('-', ' – $') + (isEn ? ' / hr' : ' / hora');
+}
+
+function toggleWpCustomPay() {
+  var isCustom = document.getElementById('wp-desired-pay').value === 'custom';
+  document.getElementById('wp-desired-pay-custom').style.display = isCustom ? 'block' : 'none';
+}
+
+function setWpDesiredPay(value) {
+  var sel = document.getElementById('wp-desired-pay');
+  var input = document.getElementById('wp-desired-pay-custom');
+  if (!sel || !input) return;
+  input.value = '';
+  var old = sel.querySelector('option[data-old]');
+  if (old) old.remove();
+  if (!value) sel.value = '';
+  else if (/^\d+(\.\d+)?$/.test(value)) { sel.value = 'custom'; input.value = value; }
+  else {
+    var known = Array.prototype.some.call(sel.options, function(o) { return o.value === value; });
+    if (!known) {
+      // keep an older choice so saving the profile does not erase it
+      var opt = new Option(formatDesiredPay(value, document.body.classList.contains('en')), value);
+      opt.setAttribute('data-old', '');
+      sel.add(opt);
+    }
+    sel.value = value;
+  }
+  toggleWpCustomPay();
+}
+
+function getWpDesiredPay() {
+  var v = document.getElementById('wp-desired-pay').value || '';
+  if (v !== 'custom') return v || null;
+  var n = parseFloat(document.getElementById('wp-desired-pay-custom').value);
+  return n > 0 ? String(n) : null;
+}
+
 function setLang(lang) {
   var en = lang === 'en';
   document.body.classList.toggle('en', en);
@@ -633,7 +676,7 @@ function renderWorker(w) {
     detHtml += '<div class="info-row">📍 <strong>'+(isEn?'Work area':'Área de trabajo')+':</strong> <span class="info-val">'+areaTokens(w.service_area).join(', ')+'</span></div>';
   }
   if (w.desired_pay) {
-    detHtml += '<div class="info-row">💰 <strong>'+(isEn?'Desired pay':'Salario deseado')+':</strong> <span class="info-val">$'+w.desired_pay+' '+(isEn?'/ hr':'/ hora')+'</span></div>';
+    detHtml += '<div class="info-row">💰 <strong>'+(isEn?'Desired hourly pay':'Pago por hora deseado')+':</strong> <span class="info-val">'+formatDesiredPay(w.desired_pay, isEn)+'</span></div>';
   }
 
   // Work authorization is sensitive: never shown on the public profile
@@ -746,8 +789,7 @@ function renderContactArea(type, credits, w) {
     document.getElementById('wp-tax-pref').value = w.tax_preference || '';
 
     // Approximate rate
-    var rateEl = document.getElementById('wp-desired-pay');
-    if (rateEl && w.desired_pay) rateEl.value = w.desired_pay;
+    setWpDesiredPay(w.desired_pay);
 
     // Service areas — checkbox grid + other text
     var areaValues = (w.service_area || '').split(',').map(function(s){ return s.trim(); }).filter(Boolean);
@@ -1535,7 +1577,7 @@ async function saveWorkerProfile() {
     if (stateVal) checkedAreas.push(stateVal);
     var serviceArea = checkedAreas.join(',');
 
-    var desiredPay = (document.getElementById('wp-desired-pay').value || '').trim() || null;
+    var desiredPay = getWpDesiredPay();
 
     var payMethods = ['cash','zelle','venmo','check','credit_card','paypal'].filter(function(p) {
       var el = document.getElementById('wp-pay-' + p.replace('_', '-'));

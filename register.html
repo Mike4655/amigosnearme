@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
 <script>if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-if (new URLSearchParams(window.location.search).get('type') === 'staffing') document.documentElement.classList.add('worker-mode');
+// Sign-up is for workers only: any other address goes to the worker sign-up (other parameters are kept).
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  if (params.get('type') === 'staffing') { document.documentElement.classList.add('worker-mode'); return; }
+  params.set('type', 'staffing');
+  window.location.replace(window.location.pathname + '?' + params.toString() + window.location.hash);
+})();
 </script>
 <meta charset="UTF-8">
 <link rel="manifest" href="/manifest.json">
@@ -1068,16 +1074,18 @@ if (new URLSearchParams(window.location.search).get('type') === 'staffing') docu
           <div class="field-error" id="err-wkr-availability" data-es-text="Selecciona al menos una disponibilidad." data-en-text="Select at least one availability option.">Selecciona al menos una disponibilidad.</div>
         </div>
         <div class="field-row" style="margin-bottom:0">
-          <div class="field-label" data-es>Tarifa aproximada <span class="opt">(opcional)</span></div>
-          <div class="field-label" data-en>Approximate rate <span class="opt">(optional)</span></div>
-          <select class="form-select" id="f-wkr-rate">
+          <div class="field-label" data-es>Pago por hora deseado <span class="opt">(opcional)</span></div>
+          <div class="field-label" data-en>Desired hourly pay <span class="opt">(optional)</span></div>
+          <select class="form-select" id="f-wkr-rate" onchange="document.getElementById('f-wkr-rate-custom').style.display = this.value === 'custom' ? 'block' : 'none'">
             <option value="" data-es-text="Selecciona un rango..." data-en-text="Select a range...">Selecciona un rango...</option>
-            <option value="15-18">$15 – $18 / hora · hour</option>
-            <option value="18-22">$18 – $22 / hora · hour</option>
-            <option value="22-28">$22 – $28 / hora · hour</option>
-            <option value="28+">$28+ / hora · hour</option>
-            <option value="negotiable">A negociar · Negotiable</option>
+            <option value="15-20">$15 – $20 / hora · hour</option>
+            <option value="21-25">$21 – $25 / hora · hour</option>
+            <option value="26-30">$26 – $30 / hora · hour</option>
+            <option value="31-35">$31 – $35 / hora · hour</option>
+            <option value="36-40">$36 – $40 / hora · hour</option>
+            <option value="custom" data-es-text="Escribir otra cantidad" data-en-text="Enter my own amount">Escribir otra cantidad</option>
           </select>
+          <input class="form-input" type="number" id="f-wkr-rate-custom" min="1" step="0.01" inputmode="decimal" placeholder="$ / hora · hour" style="display:none;margin-top:8px;width:100%">
         </div>
         <div class="field-row" style="margin-top:14px;margin-bottom:0">
           <div class="field-label" data-es>¿Cómo prefiere recibir su pago? <span class="opt">(opcional)</span></div>
@@ -1359,6 +1367,14 @@ var verificationSkipped = false;
 var photoCount = 0;
 var docCount = 0;
 var _pendingPhotos = [];  // 선택된 File 객체 저장 (index → File)
+
+// desired_pay: a range like "15-20", or the amount the worker typed
+function getWorkerDesiredPay() {
+  var v = (document.getElementById('f-wkr-rate') || {}).value || '';
+  if (v !== 'custom') return v || null;
+  var n = parseFloat((document.getElementById('f-wkr-rate-custom') || {}).value);
+  return n > 0 ? String(n) : null;
+}
 
 function setLang(lang) {
   document.body.classList.toggle('en', lang === 'en');
@@ -1844,6 +1860,7 @@ async function goSuccess(isZelle, isAch) {
             var _workerExtraPayload = {
               work_auth: _workAuthRadio ? _workAuthRadio.value : null,
               tax_preference: (document.querySelector('input[name="tax_pref"]:checked') || {}).value || null,
+              desired_pay: getWorkerDesiredPay(),
               driver_license: _hasLicense ? { has_license: true, state: _licenseState, class: _licenseClass } : { has_license: false },
               transportation: _transport,
               experience: collectExperiences(),
@@ -1932,6 +1949,7 @@ async function goSuccess(isZelle, isAch) {
               await getSupabase().from('businesses').update({
                 work_auth: _wAuthR ? _wAuthR.value : null,
                 tax_preference: (document.querySelector('input[name="tax_pref"]:checked') || {}).value || null,
+                desired_pay: getWorkerDesiredPay(),
                 driver_license: _hasLic ? { has_license: true, state: _licSt, class: _licCl } : { has_license: false },
                 transportation: _trans,
                 experience: collectExperiences(),
