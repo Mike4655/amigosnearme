@@ -1216,6 +1216,12 @@
     </div>
     <div class="field-error" id="err-terms" data-es-text="Debes aceptar los Términos de Uso para publicar tu negocio." data-en-text="You must accept the Terms of Use to publish your business.">Debes aceptar los Términos de Uso para publicar tu negocio.</div>
 
+    <label id="job-alerts-row" style="display:flex;gap:8px;background:var(--c-bg);border-radius:var(--radius-md);padding:14px 16px;font-size:13px;color:var(--c-muted);margin:8px 0;cursor:pointer">
+      <input type="checkbox" id="f-job-alerts" style="width:15px;height:15px;accent-color:var(--c-green);flex-shrink:0;margin-top:2px">
+      <span data-es><strong>(Opcional)</strong> Quiero recibir alertas de empleo futuras de AmigosNearMe por SMS, WhatsApp y correo electrónico, incluso mensajes automatizados. La frecuencia varía. Pueden aplicar cargos por mensajes y datos. Responda STOP para cancelar.</span>
+      <span data-en><strong>(Optional)</strong> I want to receive future job alerts from AmigosNearMe by SMS, WhatsApp and email, including automated messages. Message frequency varies. Message and data rates may apply. Reply STOP to cancel.</span>
+    </label>
+
     <div class="form-nav">
       <button class="btn-back" onclick="goStep(3)" data-es>← Atrás</button>
       <button class="btn-back" onclick="goStep(3)" data-en>← Back</button>
@@ -1367,6 +1373,13 @@ var verificationSkipped = false;
 var photoCount = 0;
 var docCount = 0;
 var _pendingPhotos = [];  // 선택된 File 객체 저장 (index → File)
+
+// wording of the job alerts checkbox; change this date when the wording changes
+var JOB_ALERTS_CONSENT_VERSION = '2026-12-26';
+function getJobAlertsConsent() {
+  var agreed = !!(document.getElementById('f-job-alerts') || {}).checked;
+  return { job_alerts_consent: agreed, job_alerts_consent_version: agreed ? JOB_ALERTS_CONSENT_VERSION : null };
+}
 
 // desired_pay: a range like "15-20", or the amount the worker typed
 function getWorkerDesiredPay() {
@@ -1861,6 +1874,7 @@ async function goSuccess(isZelle, isAch) {
               work_auth: _workAuthRadio ? _workAuthRadio.value : null,
               tax_preference: (document.querySelector('input[name="tax_pref"]:checked') || {}).value || null,
               desired_pay: getWorkerDesiredPay(),
+              ...getJobAlertsConsent(),
               driver_license: _hasLicense ? { has_license: true, state: _licenseState, class: _licenseClass } : { has_license: false },
               transportation: _transport,
               experience: collectExperiences(),
@@ -1950,6 +1964,7 @@ async function goSuccess(isZelle, isAch) {
                 work_auth: _wAuthR ? _wAuthR.value : null,
                 tax_preference: (document.querySelector('input[name="tax_pref"]:checked') || {}).value || null,
                 desired_pay: getWorkerDesiredPay(),
+                ...getJobAlertsConsent(),
                 driver_license: _hasLic ? { has_license: true, state: _licSt, class: _licCl } : { has_license: false },
                 transportation: _trans,
                 experience: collectExperiences(),
@@ -3401,6 +3416,8 @@ document.addEventListener('DOMContentLoaded', function() {
       window._editMode = true;
       window._editBizId = params.get('edit');
       // Hide Tu cuenta card (user is already logged in)
+      var jobAlertsRow = document.getElementById('job-alerts-row');
+      if (jobAlertsRow) jobAlertsRow.style.display = 'none';
       var tuCuentaCard = document.getElementById('tu-cuenta-card');
       if (tuCuentaCard) tuCuentaCard.style.display = 'none';
       // Swap Continuar → Guardar cambios

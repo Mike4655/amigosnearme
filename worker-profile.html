@@ -418,6 +418,11 @@
       </button>
     </div>
 
+    <label id="wp-job-alerts-row" style="display:flex;gap:8px;font-size:12px;color:var(--c-muted);margin-bottom:16px;cursor:pointer">
+      <input type="checkbox" id="wp-job-alerts" style="width:15px;height:15px;accent-color:var(--c-green);flex-shrink:0;margin-top:2px">
+      <span data-es><strong>(Opcional)</strong> Quiero recibir alertas de empleo futuras de AmigosNearMe por SMS, WhatsApp y correo electrónico, incluso mensajes automatizados. La frecuencia varía. Pueden aplicar cargos por mensajes y datos. Responda STOP para cancelar.</span>
+      <span data-en><strong>(Optional)</strong> I want to receive future job alerts from AmigosNearMe by SMS, WhatsApp and email, including automated messages. Message frequency varies. Message and data rates may apply. Reply STOP to cancel.</span>
+    </label>
     <button onclick="saveWorkerProfile()" id="wp-save-btn" style="padding:10px 24px;border-radius:var(--radius-sm);background:var(--c-green);color:#fff;font-size:14px;font-weight:600;border:none;cursor:pointer;font-family:var(--font-body)">
       <span data-es>Guardar cambios</span><span data-en>Save changes</span>
     </button>
@@ -790,6 +795,7 @@ function renderContactArea(type, credits, w) {
 
     // Approximate rate
     setWpDesiredPay(w.desired_pay);
+    document.getElementById('wp-job-alerts').checked = !!w.job_alerts_consent;
 
     // Service areas — checkbox grid + other text
     var areaValues = (w.service_area || '').split(',').map(function(s){ return s.trim(); }).filter(Boolean);
@@ -1578,6 +1584,7 @@ async function saveWorkerProfile() {
     var serviceArea = checkedAreas.join(',');
 
     var desiredPay = getWpDesiredPay();
+    var jobAlerts = document.getElementById('wp-job-alerts').checked;
 
     var payMethods = ['cash','zelle','venmo','check','credit_card','paypal'].filter(function(p) {
       var el = document.getElementById('wp-pay-' + p.replace('_', '-'));
@@ -1673,6 +1680,9 @@ async function saveWorkerProfile() {
         staffing_availability: hiringAvail,
         service_area:          serviceArea,
         desired_pay:           desiredPay,
+        job_alerts_consent:    jobAlerts,
+        // the version is recorded only when the box is newly checked here
+        ...(jobAlerts && !currentWorker.job_alerts_consent ? { job_alerts_consent_version: '2026-12-26' } : {}),
         languages:             langs,
         payment_methods:       payMethods,
         profile_visible:       profileVisible,
@@ -1693,6 +1703,7 @@ async function saveWorkerProfile() {
     msg.style.display = 'block';
     // Update in-memory worker and refresh owner status area
     currentWorker.profile_visible = profileVisible;
+    currentWorker.job_alerts_consent = jobAlerts;
     renderContactArea('owner', 0, currentWorker);
     // refresh displayed name if trade_name changed
     var newTrade = (document.getElementById('wp-trade-name').value || '').trim();

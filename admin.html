@@ -784,6 +784,7 @@
             <th style="min-width:110px">State</th>
             <th style="min-width:180px">Login Email</th>
             <th style="min-width:130px">Contact</th>
+            <th style="min-width:110px">Job alerts</th>
             <th style="min-width:110px">Contacts (month)</th>
             <th style="min-width:110px">Contacts (total)</th>
             <th style="min-width:90px">Status</th>
@@ -792,7 +793,7 @@
           </tr>
         </thead>
         <tbody id="wkr-table-body">
-          <tr><td colspan="8" style="text-align:center;color:var(--c-muted);padding:20px">Loading…</td></tr>
+          <tr><td colspan="11" style="text-align:center;color:var(--c-muted);padding:20px">Loading…</td></tr>
         </tbody>
       </table>
     </div>
@@ -3410,7 +3411,7 @@ async function loadWorkers() {
     // workers + contact log 병렬 (contact log 실패해도 workers 표시)
     var [wkrRes, clRes2] = await Promise.allSettled([
       sb.from('businesses')
-        .select('id, owner_id, business_name, trade_name, staffing_types, staffing_type_other, service_area, whatsapp_phone, account_status, profile_visible, priority_score, verified, preferred_lang, created_at, tax_preference')
+        .select('id, owner_id, business_name, trade_name, staffing_types, staffing_type_other, service_area, whatsapp_phone, account_status, profile_visible, priority_score, verified, preferred_lang, created_at, tax_preference, job_alerts_consent, job_alerts_consent_at, job_alerts_withdrawn_at')
         .eq('is_worker', true)
         .order('created_at', { ascending: false }),
       sb.rpc('get_contact_log_admin')
@@ -3441,7 +3442,7 @@ async function loadWorkers() {
     document.getElementById('stat-wkr-visible').textContent   = visible;
 
     if (!workers.length) {
-      tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--c-muted);padding:20px">No workers registered yet.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--c-muted);padding:20px">No workers registered yet.</td></tr>';
       _workersLoaded = true;
       return;
     }
@@ -3489,13 +3490,14 @@ async function loadWorkers() {
       var profToggleStyle = profVisible
         ? 'background:#fef3c7;color:#92400e'
         : 'background:var(--c-green-light);color:var(--c-green)';
-      return '<tr data-wkrstatus="'+escHtml(status)+'" data-wkrverify="'+(w.verified?'verified':'unverified')+'" data-wkrname="'+escHtml(name.toLowerCase())+'" data-bizid="'+escHtml(w.id)+'" data-trades="'+escHtml(workerTradeKeys(w).join(' '))+'" data-tradetext="'+escHtml(tradeText.toLowerCase())+'" data-state="'+escHtml(wState)+'" data-bizname="'+escHtml(name)+'" data-loginemail="'+escHtml(loginEmail)+'" data-preflang="'+escHtml(w.preferred_lang||'es')+'" data-profvisible="'+(profVisible?'visible':'hidden')+'" data-taxpref="'+escHtml((w.tax_preference||'').toUpperCase())+'">'
+      return '<tr data-wkrstatus="'+escHtml(status)+'" data-wkrverify="'+(w.verified?'verified':'unverified')+'" data-wkrname="'+escHtml(name.toLowerCase())+'" data-bizid="'+escHtml(w.id)+'" data-trades="'+escHtml(workerTradeKeys(w).join(' '))+'" data-tradetext="'+escHtml(tradeText.toLowerCase())+'" data-state="'+escHtml(wState)+'" data-bizname="'+escHtml(name)+'" data-loginemail="'+escHtml(loginEmail)+'" data-preflang="'+escHtml(w.preferred_lang||'es')+'" data-profvisible="'+(profVisible?'visible':'hidden')+'" data-taxpref="'+escHtml((w.tax_preference||'').toUpperCase())+'" data-alerts="'+(w.job_alerts_consent?'Yes':(w.job_alerts_withdrawn_at?'Stopped':'No'))+'" data-alertsdate="'+escHtml(((w.job_alerts_consent?w.job_alerts_consent_at:w.job_alerts_withdrawn_at)||'').slice(0,10))+'">'
         + '<td><div class="biz-cell">'+thumbHtml
         + '<div><div class="biz-name">'+escHtml(name)+'</div></div></div></td>'
         + '<td style="font-size:12px;color:var(--c-muted)">'+escHtml(tradeText)+(w.tax_preference ? '<div style="font-size:11px">'+escHtml(w.tax_preference.toUpperCase())+'</div>' : '')+'</td>'
         + '<td style="font-size:12px;color:var(--c-muted)">'+escHtml(wState)+'</td>'
         + '<td style="font-size:12px;color:var(--c-muted)">'+escHtml(loginEmail)+'</td>'
         + '<td>'+contactHtml+'</td>'
+        + '<td style="font-size:11px;line-height:1.6">'+jobAlertsHtml(w)+'</td>'
         + '<td style="text-align:center">'+cMonth+'</td>'
         + '<td style="text-align:center">'+cTotal+'</td>'
         + '<td>'+statusBadge+'</td>'
@@ -3511,14 +3513,41 @@ async function loadWorkers() {
     _workersLoaded = true;
   } catch(e) {
     console.error('[Admin] loadWorkers error:', e);
-    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--c-accent);padding:20px">Error loading workers.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--c-accent);padding:20px">Error loading workers.</td></tr>';
   }
+}
+
+// Job alerts consent. The admin can only stop alerts (e.g. after a STOP reply), never turn them on.
+function jobAlertsHtml(w) {
+  if (w.job_alerts_consent) {
+    return '<span class="verified-badge">🔔 Yes</span><div>' + escHtml((w.job_alerts_consent_at || '').slice(0, 10)) + '</div>'
+      + '<button class="btn-suspend" style="background:var(--c-accent-light);color:var(--c-accent)" onclick="stopJobAlerts(this)">Stop</button>';
+  }
+  if (w.job_alerts_withdrawn_at) return '<span class="basic-badge">Stopped</span><div>' + escHtml(w.job_alerts_withdrawn_at.slice(0, 10)) + '</div>';
+  return '—';
+}
+
+async function stopJobAlerts(btn) {
+  var row = btn.closest('tr');
+  if (!confirm('Stop job alerts for ' + (row.dataset.bizname || 'this worker') + '?')) return;
+  btn.disabled = true;
+  var res = await getSupabase().from('businesses').update({ job_alerts_consent: false }).eq('id', row.dataset.bizid)
+    .select('job_alerts_consent, job_alerts_withdrawn_at');
+  if (res.error || !res.data || !res.data.length) {
+    btn.disabled = false;
+    showAdminToast('⚠ Could not stop job alerts');
+    return;
+  }
+  row.dataset.alerts = 'Stopped';
+  row.dataset.alertsdate = (res.data[0].job_alerts_withdrawn_at || '').slice(0, 10);
+  btn.closest('td').innerHTML = jobAlertsHtml(res.data[0]);
+  showAdminToast('Job alerts stopped');
 }
 
 function exportWorkersCSV() {
   var rows = document.querySelectorAll('#wkr-table-body tr[data-bizid]');
   if (!rows.length) { alert('No worker data to export.'); return; }
-  var headers = ['Name', 'Login Email', 'WhatsApp Phone', 'Trades', 'State', 'Pay type', 'Status', 'Preferred Lang', 'Contacts (Month)', 'Contacts (Total)'];
+  var headers = ['Name', 'Login Email', 'WhatsApp Phone', 'Trades', 'State', 'Pay type', 'Status', 'Preferred Lang', 'Contacts (Month)', 'Contacts (Total)', 'Job alerts', 'Job alerts date'];
   var lines = [headers.join(',')];
   rows.forEach(function(row) {
     var name       = row.dataset.bizname || '';
@@ -3530,10 +3559,10 @@ function exportWorkersCSV() {
     var state      = row.dataset.state || '';
     var taxPref    = row.dataset.taxpref || '';
     var phone      = cells[4] ? cells[4].textContent.trim().replace('📱 ','') : '';
-    var cMonth     = cells[5] ? cells[5].textContent.trim() : '0';
-    var cTotal     = cells[6] ? cells[6].textContent.trim() : '0';
+    var cMonth     = cells[6] ? cells[6].textContent.trim() : '0';
+    var cTotal     = cells[7] ? cells[7].textContent.trim() : '0';
     var esc = function(v){ return '"' + String(v).replace(/"/g,'""') + '"'; };
-    lines.push([esc(name), esc(email), esc(phone), esc(trades), esc(state), esc(taxPref), esc(status), esc(lang), esc(cMonth), esc(cTotal)].join(','));
+    lines.push([esc(name), esc(email), esc(phone), esc(trades), esc(state), esc(taxPref), esc(status), esc(lang), esc(cMonth), esc(cTotal), esc(row.dataset.alerts || ''), esc(row.dataset.alertsdate || '')].join(','));
   });
   var bom = '﻿';
   var blob = new Blob([bom + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
@@ -3560,7 +3589,7 @@ async function toggleWorkerStatus(btn) {
     await sb.from('businesses').update({ account_status: newStatus }).eq('id', bizId);
 
     row.dataset.wkrstatus = newStatus;
-    var statusCell = row.querySelector('td:nth-child(7)');
+    var statusCell = row.querySelector('td:nth-child(9)');
     if (newStatus === 'active') {
       statusCell.innerHTML = '<span class="verified-badge">Active</span>';
       btn.textContent = 'Suspend';
@@ -3627,7 +3656,7 @@ async function adminToggleWorkerVisibility(bizId, makeVisible, btn) {
     if (error) throw error;
     var row = btn.closest('tr');
     row.dataset.profvisible = makeVisible ? 'visible' : 'hidden';
-    var profCell = row.querySelectorAll('td')[7];
+    var profCell = row.querySelectorAll('td')[9];
     profCell.innerHTML = makeVisible
       ? '<span class="verified-badge" style="background:var(--c-green-light);color:var(--c-green)">🟢 Visible</span>'
       : '<span class="basic-badge">🔒 Hidden</span>';
