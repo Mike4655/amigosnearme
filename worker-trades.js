@@ -189,3 +189,15 @@ function watchTradeLimit(inputId, pickedCount) {
   new MutationObserver(apply).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   setTimeout(apply, 1500);
 }
+
+// Optional worker questions shared by signup, profile edit and admin: [value, Spanish, English]
+var WORKER_OPTIONS = {
+  english_level: [['none', 'No hablo inglés', 'No English'], ['basic', 'Básico', 'Basic'], ['intermediate', 'Intermedio', 'Intermediate'], ['fluent', 'Avanzado / fluido', 'Fluent']],
+  own_tools: [['yes', 'Sí, tengo las herramientas de mi oficio', 'Yes, for my trade'], ['some', 'Tengo algunas', 'Some'], ['no', 'No tengo', 'No']],
+  available_from: [['now', 'De inmediato', 'Immediately'], ['1week', 'En 1 semana', 'Within 1 week'], ['2weeks', 'En 2 semanas', 'Within 2 weeks'], ['month', 'En 1 mes o más', 'In 1 month or more']],
+};
+
+function workerOptionLabel(field, value, isEn) {
+  var found = (WORKER_OPTIONS[field] || []).filter(function(o) { return o[0] === value; })[0];
+  return found ? found[isEn ? 2 : 1] : (value || '');
+}

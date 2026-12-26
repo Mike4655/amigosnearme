@@ -1096,6 +1096,43 @@
             <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="radio" name="tax_pref" value="" style="accent-color:var(--c-accent)"> <span data-es>Sin preferencia</span><span data-en>No preference</span></label>
           </div>
         </div>
+        <div class="field-row" style="margin-top:14px;margin-bottom:0">
+          <div class="field-label" data-es>Nivel de inglés <span class="opt">(opcional)</span></div>
+          <div class="field-label" data-en>English level <span class="opt">(optional)</span></div>
+          <select class="form-select" id="f-wkr-english">
+            <option value="" data-es-text="Selecciona..." data-en-text="Select...">Selecciona...</option>
+            <option value="none" data-es-text="No hablo inglés" data-en-text="No English">No hablo inglés</option>
+            <option value="basic" data-es-text="Básico" data-en-text="Basic">Básico</option>
+            <option value="intermediate" data-es-text="Intermedio" data-en-text="Intermediate">Intermedio</option>
+            <option value="fluent" data-es-text="Avanzado / fluido" data-en-text="Fluent">Avanzado / fluido</option>
+          </select>
+        </div>
+        <div class="field-row" style="margin-top:14px;margin-bottom:0">
+          <div class="field-label" data-es>Herramientas propias <span class="opt">(opcional)</span></div>
+          <div class="field-label" data-en>Own tools <span class="opt">(optional)</span></div>
+          <select class="form-select" id="f-wkr-tools">
+            <option value="" data-es-text="Selecciona..." data-en-text="Select...">Selecciona...</option>
+            <option value="yes" data-es-text="Sí, tengo las herramientas de mi oficio" data-en-text="Yes, for my trade">Sí, tengo las herramientas de mi oficio</option>
+            <option value="some" data-es-text="Tengo algunas" data-en-text="Some">Tengo algunas</option>
+            <option value="no" data-es-text="No tengo" data-en-text="No">No tengo</option>
+          </select>
+        </div>
+        <div class="field-row" style="margin-top:14px;margin-bottom:0">
+          <div class="field-label" data-es>¿Cuándo puede empezar? <span class="opt">(opcional)</span></div>
+          <div class="field-label" data-en>When can you start? <span class="opt">(optional)</span></div>
+          <select class="form-select" id="f-wkr-start">
+            <option value="" data-es-text="Selecciona..." data-en-text="Select...">Selecciona...</option>
+            <option value="now" data-es-text="De inmediato" data-en-text="Immediately">De inmediato</option>
+            <option value="1week" data-es-text="En 1 semana" data-en-text="Within 1 week">En 1 semana</option>
+            <option value="2weeks" data-es-text="En 2 semanas" data-en-text="Within 2 weeks">En 2 semanas</option>
+            <option value="month" data-es-text="En 1 mes o más" data-en-text="In 1 month or more">En 1 mes o más</option>
+          </select>
+        </div>
+        <div class="field-row" style="margin-top:14px;margin-bottom:0">
+          <div class="field-label" data-es>Certificaciones <span class="opt">(opcional)</span></div>
+          <div class="field-label" data-en>Certifications <span class="opt">(optional)</span></div>
+          <input class="form-input" type="text" id="f-wkr-certs" maxlength="200" placeholder="OSHA 10, forklift..." style="width:100%">
+        </div>
       </div>
 
       <!-- 경력 카드 -->
@@ -1351,7 +1388,7 @@
 <!-- Supabase JS v2 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="us-states.js?v=1"></script>
-<script src="worker-trades.js?v=4"></script>
+<script src="worker-trades.js?v=5"></script>
 <script src="supabase-client.js?v=3"></script>
 <script src="https://js.braintreegateway.com/web/dropin/1.43.0/js/dropin.min.js"></script>
 <script>
@@ -1379,6 +1416,13 @@ var JOB_ALERTS_CONSENT_VERSION = '2026-12-26';
 function getJobAlertsConsent() {
   var agreed = !!(document.getElementById('f-job-alerts') || {}).checked;
   return { job_alerts_consent: agreed, job_alerts_consent_version: agreed ? JOB_ALERTS_CONSENT_VERSION : null };
+}
+
+// optional questions: English, tools, start date, certifications
+function getWorkerExtraAnswers() {
+  var val = function(id) { return ((document.getElementById(id) || {}).value || '').trim() || null; };
+  return { english_level: val('f-wkr-english'), own_tools: val('f-wkr-tools'),
+    available_from: val('f-wkr-start'), certifications: val('f-wkr-certs') };
 }
 
 // desired_pay: a range like "15-20", or the amount the worker typed
@@ -1874,6 +1918,7 @@ async function goSuccess(isZelle, isAch) {
               work_auth: _workAuthRadio ? _workAuthRadio.value : null,
               tax_preference: (document.querySelector('input[name="tax_pref"]:checked') || {}).value || null,
               desired_pay: getWorkerDesiredPay(),
+              ...getWorkerExtraAnswers(),
               ...getJobAlertsConsent(),
               driver_license: _hasLicense ? { has_license: true, state: _licenseState, class: _licenseClass } : { has_license: false },
               transportation: _transport,
@@ -1964,6 +2009,7 @@ async function goSuccess(isZelle, isAch) {
                 work_auth: _wAuthR ? _wAuthR.value : null,
                 tax_preference: (document.querySelector('input[name="tax_pref"]:checked') || {}).value || null,
                 desired_pay: getWorkerDesiredPay(),
+                ...getWorkerExtraAnswers(),
                 ...getJobAlertsConsent(),
                 driver_license: _hasLic ? { has_license: true, state: _licSt, class: _licCl } : { has_license: false },
                 transportation: _trans,

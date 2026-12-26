@@ -57,7 +57,8 @@ async function loadPlacements() {
   // candidates to pick from: form leads and registered workers (the admin may read both)
   var l = await sb.from('worker_leads').select('phone, full_name, state, main_trade_key, trade_fixed, other_trade_key, years, english, transport, certs, consent_share, status');
   var m = await sb.from('businesses').select('business_name, whatsapp_phone, service_area, staffing_types, staffing_type_other, account_status').eq('is_worker', true);
-  var err = r.error || p.error || l.error || m.error;
+  var n = await sb.from('worker_admin').select('phone, status');
+  var err = r.error || p.error || l.error || m.error || n.error;
   if (err) { plMessage('Could not load: ' + err.message, true); return; }
   // keep the trades of one request next to each other, newest request first
   var newest = {};
@@ -75,6 +76,8 @@ async function loadPlacements() {
     byPhone[x.phone] = { phone: x.phone, name: x.full_name || '', source: 'lead', share: !!x.consent_share,
       trades: [x.trade_fixed || x.main_trade_key, x.other_trade_key].filter(Boolean), state: x.state || '', lead: x };
   });
+  // rejected on the Workers tab
+  n.data.forEach(function(x){ if (x.status === 'rejected') delete byPhone[x.phone]; });
   _people = Object.values(byPhone);
   renderRequests();
   showNewRequests(countRequests(_reqs.filter(function(r){ return r.status === 'new'; })));

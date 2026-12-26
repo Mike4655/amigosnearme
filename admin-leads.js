@@ -1,4 +1,4 @@
-// Admin "Leads" tab: applicants from the Google Form, uploaded as CSV.
+// CSV upload of Google Form / team survey applicants (worker_leads). The list is shown by admin-workers.js.
 // Needs worker-trades.js, us-states.js and escHtml() from admin.html. Every CSV value is untrusted.
 
 // Form question -> column, matched on a fragment of the question title
@@ -15,16 +15,9 @@ var LEAD_COLUMNS = {
   consent_msg: ['authorization: messages'], consent_share: ['authorization: sharing']
 };
 var LEAD_STATUSES = { new: 'New', contacted: 'Contacted', qualified: 'Qualified', rejected: 'Rejected' };
-var _leads = [];
 
 // the admin's choice wins over what the form said; uploads never touch trade_fixed
 function mainTradeKey(l) { return l.trade_fixed || l.main_trade_key; }
-
-function tradeSelect(l) {
-  var current = mainTradeKey(l) || '';
-  return '<select class="filter-select" style="max-width:190px" onchange="saveLead(this, \'trade_fixed\')"><option value="">Choose trade…</option>' +
-    TRADE_KEYS.map(function(k){ return '<option value="' + k + '"' + (k === current ? ' selected' : '') + '>' + TRADE_LABELS[k].en + '</option>'; }).join('') + '</select>';
-}
 
 function parseCSV(text) {
   var rows = [], row = [], cell = '', quoted = false;
@@ -197,115 +190,6 @@ async function uploadLeads(input) {
       (already ? ' (' + already + ' were already on the list: only blank fields filled)' : '') +
       (parsed.duplicates ? ', ' + parsed.duplicates + ' duplicate responses merged' : '') +
       (parsed.skipped ? ', ' + parsed.skipped + ' skipped (no phone number)' : ''));
-    await loadLeads();
+    await loadWorkers();
   } catch (e) { leadMessage('Upload failed: ' + e.message, true); }
-}
-
-async function loadLeads() {
-  var tradeSel = document.getElementById('lead-trade-filter');
-  if (!tradeSel.options.length) {
-    fillCategorySelect(tradeSel, 'All Trades', function(c){ return c.en; });
-    tradeSel.querySelector('option[value="other"]').remove();
-    fillStateOptions(document.getElementById('lead-state-filter'), 'All States');
-  }
-  var res = await getSupabase().from('worker_leads').select('*').order('created_at', { ascending: false });
-  if (res.error) { leadMessage('Could not load: ' + res.error.message, true); return; }
-  _leads = res.data || [];
-  renderLeads();
-}
-
-function filteredLeads() {
-  var q = document.getElementById('lead-search').value.trim().toLowerCase();
-  var trade = document.getElementById('lead-trade-filter').value;
-  var state = document.getElementById('lead-state-filter').value;
-  var status = document.getElementById('lead-status-filter').value;
-  return _leads.filter(function(l) {
-    if (trade && mainTradeKey(l) !== trade && l.other_trade_key !== trade) return false;
-    if (state && l.state !== state) return false;
-    if (status && l.status !== status) return false;
-    return !q || [l.full_name, l.phone, l.email, l.main_trade, TRADE_LABELS[l.trade_fixed] && TRADE_LABELS[l.trade_fixed].en, l.other_trade, l.certs, l.notes].join(' ').toLowerCase().indexOf(q) !== -1;
-  });
-}
-
-function renderLeads() {
-  var shown = filteredLeads();
-  document.getElementById('lead-count').textContent = shown.length + ' of ' + _leads.length;
-  var e = function(v){ return escHtml(v || ''); };
-  var td = '<td style="font-size:12px;vertical-align:top">';
-  document.getElementById('lead-table-body').innerHTML = shown.map(function(l) {
-    var details = [['Email', l.email], ['History', l.history], ['Certifications', l.certs], ['Transport', l.transport],
-      ['Tools', l.tools], ['Crew leader', l.crew_leader], ['Crew size', l.crew_size], ['Work authorized', l.work_auth],
-      ['Language', l.pref_lang], ['Referred by', [l.ref_name, l.ref_phone].filter(Boolean).join(' ')], ['Submitted', l.submitted_at]]
-      .filter(function(x){ return x[1]; }).map(function(x){ return '<div><strong>' + x[0] + ':</strong> ' + e(x[1]) + '</div>'; }).join('');
-    var options = Object.keys(LEAD_STATUSES).map(function(k){ return '<option value="' + k + '"' + (l.status === k ? ' selected' : '') + '>' + LEAD_STATUSES[k] + '</option>'; }).join('');
-    return '<tr data-phone="' + e(l.phone) + '">' +
-      td + '<strong>' + e(l.full_name) + '</strong><details><summary style="cursor:pointer;color:var(--c-muted)">Details</summary>' + details + '</details></td>' +
-      td + '<a href="https://wa.me/' + l.phone.replace(/\D/g, '') + '" target="_blank" rel="noopener">' + e(l.phone) + '</a>' +
-      // only people who agreed to WhatsApp messages get an invite button
-      (l.consent_msg ? '<div style="margin-top:4px"><a class="btn-save" style="display:inline-block;text-decoration:none;background:var(--c-green-light);color:var(--c-green)" href="' + inviteLink(l) + '" target="_blank" rel="noopener">✉️ Invite to register</a></div>' : '') + '</td>' +
-      td + e(l.state) + '</td>' +
-      td + tradeSelect(l) + (l.main_trade ? '<div style="color:var(--c-muted);margin-top:4px">Form: ' + e(l.main_trade) + '</div>' : '') + (l.other_trade && !/ninguno|none/i.test(l.other_trade) ? '<div style="color:var(--c-muted)">+ ' + e(l.other_trade) + '</div>' : '') + '</td>' +
-      td + e(l.years) + '</td>' + td + e(l.english) + '</td>' + td + e(l.pay) + '</td>' + td + e(l.start_when) + '</td>' +
-      td + (l.consent_msg ? '✅' : '❌') + ' Msg<br>' + (l.consent_share ? '✅' : '❌') + ' Share</td>' +
-      td + '<select class="filter-select" onchange="saveLead(this, \'status\')">' + options + '</select></td>' +
-      td + '<input class="search-input" style="min-width:160px" value="' + e(l.notes) + '" onchange="saveLead(this, \'notes\')"></td>' +
-      td + '<button class="btn-suspend" style="background:var(--c-accent-light);color:var(--c-accent)" onclick="deleteLead(this)">Delete</button></td></tr>';
-  }).join('') || '<tr><td colspan="12" style="text-align:center;color:var(--c-muted);padding:20px">No applicants to show.</td></tr>';
-}
-
-async function saveLead(el, field) {
-  var phone = el.closest('tr').dataset.phone;
-  var change = {}; change[field] = field === 'trade_fixed' && !el.value ? null : el.value;
-  var res = await getSupabase().from('worker_leads').update(change).eq('phone', phone);
-  if (res.error) { leadMessage('Not saved: ' + res.error.message, true); return; }
-  _leads.find(function(l){ return l.phone === phone; })[field] = change[field];
-  if (field === 'trade_fixed') renderLeads();
-  leadMessage('✓ Saved');
-}
-
-async function deleteLead(el) {
-  var phone = el.closest('tr').dataset.phone;
-  var lead = _leads.find(function(l){ return l.phone === phone; });
-  if (!confirm('Permanently delete ' + (lead.full_name || phone) + ' (' + phone + ')?\nThis cannot be undone. Status and notes are lost.\n\nAlso delete the response in Google Forms, or the next CSV upload adds this person again.')) return;
-  // select() returns the removed rows, so a delete blocked by permissions is not reported as success
-  var res = await getSupabase().from('worker_leads').delete().eq('phone', phone).select('phone');
-  if (res.error || !res.data.length) { leadMessage('Not deleted: ' + (res.error ? res.error.message : 'no matching record'), true); return; }
-  _leads = _leads.filter(function(l){ return l.phone !== phone; });
-  renderLeads();
-  leadMessage('✓ Deleted');
-}
-
-// the list as filtered on screen, opened correctly by Excel
-function leadsCSV(list) {
-  var cell = function(v) {
-    v = String(v == null ? '' : v);
-    if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;   // keep spreadsheets from running typed formulas
-    return '"' + v.replace(/"/g, '""') + '"';
-  };
-  var yn = function(v){ return v ? 'Y' : 'N'; };
-  var phone = function(p){ return String(p || '').replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3'); };
-  var trade = function(k){ return TRADE_LABELS[k] ? TRADE_LABELS[k].en : ''; };
-  var columns = [['Name','full_name'], ['Phone', function(l){ return phone(l.phone); }], ['Email','email'], ['State','state'],
-    ['Trade', function(l){ return trade(mainTradeKey(l)); }], ['Trade (form answer)','main_trade'], ['Other trade','other_trade'],
-    ['Years','years'], ['English','english'], ['Pay','pay'], ['Start / Availability','start_when'], ['Crew leader','crew_leader'],
-    ['Crew size','crew_size'], ['History','history'], ['Certifications','certs'], ['Transport','transport'], ['Tools','tools'],
-    ['Work authorized','work_auth'], ['Language','pref_lang'], ['Referred by','ref_name'], ['Referrer phone','ref_phone'],
-    ['Msg consent', function(l){ return yn(l.consent_msg); }], ['Share consent', function(l){ return yn(l.consent_share); }],
-    ['Status', function(l){ return LEAD_STATUSES[l.status] || l.status; }], ['Notes','notes'], ['Submitted','submitted_at']];
-  var rows = [columns.map(function(c){ return c[0]; })].concat(list.map(function(l) {
-    return columns.map(function(c){ return typeof c[1] === 'function' ? c[1](l) : l[c[1]]; });
-  }));
-  return rows.map(function(r){ return r.map(cell).join(','); }).join('\r\n');
-}
-
-function exportLeads() {
-  var list = filteredLeads();
-  if (!list.length) { leadMessage('No applicants to export.', true); return; }
-  var d = new Date();
-  var a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff' + leadsCSV(list)], { type: 'text/csv;charset=utf-8' }));
-  a.download = 'form-leads-' + new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) + '.csv';
-  a.click();
-  URL.revokeObjectURL(a.href);
-  leadMessage('✓ ' + list.length + ' applicants exported');
 }
