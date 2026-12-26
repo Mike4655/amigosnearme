@@ -2749,7 +2749,8 @@ function buildWkrDisplayName() {
   var first = (document.getElementById('f-wkr-first-name') || {}).value || '';
   var last  = (document.getElementById('f-wkr-last-name')  || {}).value || '';
   first = first.trim(); last = last.trim();
-  var display = first + (last ? ' ' + last.charAt(0).toUpperCase() + '.' : '');
+  // the full name is stored (rows are private); pages shown to others abbreviate the last name themselves
+  var display = first + (last ? ' ' + last : '');
   var hidden = document.getElementById('f-legal-name-wkr');
   if (hidden) hidden.value = display;
 }
@@ -3212,10 +3213,10 @@ function closePaymentModal() {
 
 function prefillWorkerForm(biz) {
   var set = function(id, val) { var el = document.getElementById(id); if (el) el.value = val || ''; };
-  // Split "Carlos M." back into first / last initial for display
+  // split the stored name back into first name and the rest (last names can be two words)
   var nameParts = (biz.business_name || '').trim().split(' ');
   set('f-wkr-first-name', nameParts[0] || '');
-  set('f-wkr-last-name', nameParts[1] ? nameParts[1].replace('.','') : '');
+  set('f-wkr-last-name', nameParts.slice(1).join(' ').replace(/^(\S)\.$/, '$1'));
   set('f-legal-name-wkr', biz.business_name);
   set('f-owner-name', biz.business_name);
   set('f-phone', biz.whatsapp_phone);
