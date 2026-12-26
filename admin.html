@@ -98,6 +98,8 @@
   .btn-save{padding:5px 12px;border-radius:var(--radius-sm);font-size:11px;font-weight:500;background:var(--c-text);color:#fff;border:none;cursor:pointer;font-family:var(--font-body);white-space:nowrap;opacity:0;transition:opacity 0.15s}
   .btn-save.show{opacity:1}
   .btn-save.saved{background:var(--c-green)}
+  /* menu pages not used by the current business; remove this rule to bring them back */
+  #nav-analytics,#nav-businesses,#nav-customers,#nav-verification,#nav-zelle,#nav-reviews,#nav-billing{display:none !important}
   /* these are action buttons, not the "unsaved change" button that stays hidden until .show */
   #pane-placements .btn-save,#pane-leads .btn-save{opacity:1;pointer-events:auto}
   .btn-suspend{padding:5px 12px;border-radius:var(--radius-sm);font-size:11px;font-weight:500;border:none;cursor:pointer;font-family:var(--font-body);white-space:nowrap}
