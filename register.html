@@ -149,7 +149,7 @@ if (new URLSearchParams(window.location.search).get('type') === 'staffing') docu
   }
   .shake { animation: shake 0.35s ease; }
   .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  input[type=text], input[type=email], input[type=tel], input[type=url],
+  input[type=text], input[type=email], input[type=tel], input[type=url], input[type=password],
   input[type=date], select, textarea {
     width: 100%; padding: 10px 13px; border-radius: var(--radius-sm);
     border: 0.5px solid var(--c-border); background: var(--c-bg);
@@ -3524,5 +3524,17 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <script src="/pwa-banner.js" defer></script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("/service-worker.js");}</script>
+<script>
+// Enter in a one-line field does the same as the Continue button (first two steps only).
+document.addEventListener('keydown', function(e) {
+  if (e.key !== 'Enter' || e.isComposing || e.repeat) return;
+  var t = e.target;
+  if (!t || t.tagName !== 'INPUT' || ['checkbox','radio','file','button','submit'].indexOf(t.type) !== -1) return;
+  var step = t.closest('#step-1, #step-2');
+  if (!step) return;
+  var btn = Array.prototype.filter.call(step.querySelectorAll('button.btn-next'), function(b) { return b.offsetParent !== null; })[0];
+  if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
+});
+</script>
 </body>
 </html>
