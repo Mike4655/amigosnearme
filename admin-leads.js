@@ -51,7 +51,7 @@ function leadTradeKey(value) {
 }
 
 // Team surveys (e.g. SECA) ask other questions than the sign-up form.
-var SURVEY_ROLES = { welder: 'welding', 'pipe fitter': 'plumbing', helper: 'construction_laborer', laborer: 'construction_laborer' };
+var SURVEY_ROLES = { welder: 'welding', 'pipe fitter': 'pipe_fitter', helper: 'construction_laborer', laborer: 'construction_laborer' };
 var MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
 function surveyRoleKey(role) {
   var en = String(role || '').split(' / ').pop().trim().toLowerCase();

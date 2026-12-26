@@ -17,6 +17,7 @@ var TRADE_GROUPS = [
     ['demolition', 'Demolición', 'Demolition'],
     ['electrical', 'Electricidad', 'Electrical'],
     ['plumbing', 'Plomería', 'Plumbing'],
+    ['pipe_fitter', 'Tubero (Pipe Fitter)', 'Pipe Fitter'],
     ['hvac', 'Aire acondicionado y ductos', 'HVAC and duct'],
     ['welding', 'Soldadura', 'Welding'],
     ['ironwork_rebar', 'Hierro estructural y varilla', 'Ironwork and rebar'],
@@ -76,7 +77,7 @@ function tradeLabel(value, isEn) {
 }
 
 // Names a trade can arrive under (the Google Form and older entries still use the former ones)
-var TRADE_OLD_NAMES = { construction_laborer: ['construction laborer', 'ayudante de construcción', 'laborer'] };
+var TRADE_OLD_NAMES = { pipe_fitter: ['pipefitter', 'pipe fitters', 'tubero'], construction_laborer: ['construction laborer', 'ayudante de construcción', 'laborer'] };
 function tradeNames(k) {
   return [TRADE_LABELS[k].en.toLowerCase(), TRADE_LABELS[k].es.toLowerCase()].concat(TRADE_OLD_NAMES[k] || []);
 }
