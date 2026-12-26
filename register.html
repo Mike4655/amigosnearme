@@ -1048,6 +1048,8 @@ if (new URLSearchParams(window.location.search).get('type') === 'staffing') docu
         <div class="field-row">
           <div class="field-label" data-es>Tipos de trabajo <span class="req">*</span></div>
           <div class="field-label" data-en>Types of work <span class="req">*</span></div>
+          <div style="font-size:13px;font-weight:600;color:var(--c-text);background:var(--c-accent-light);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:10px;line-height:1.5" data-es>Importante: elija máximo 3 oficios. Excepto Ayudante, elija solo oficios en los que tenga varios años de experiencia.</div>
+          <div style="font-size:13px;font-weight:600;color:var(--c-text);background:var(--c-accent-light);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:10px;line-height:1.5" data-en>Important: choose up to 3 trades. Except Helper / Laborer, choose only trades in which you have several years of experience.</div>
           <div class="cat-grid" id="wkr-staffing-types-grid"></div>
           <div style="margin-top:8px">
             <input type="text" id="wkr-staffing-type-other" placeholder="e.g. Landscaping, Security guard, Driver..." style="width:100%;padding:7px 10px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;background:var(--c-bg);color:var(--c-text)">
@@ -1060,6 +1062,7 @@ if (new URLSearchParams(window.location.search).get('type') === 'staffing') docu
           <div class="lang-toggles" id="wkr-availability-grid">
             <label class="lang-toggle"><input type="checkbox" onchange="syncChipState(this)"> <span data-es>Por día</span><span data-en>By the day</span></label>
             <label class="lang-toggle"><input type="checkbox" onchange="syncChipState(this)"> <span data-es>Por semana</span><span data-en>By the week</span></label>
+            <label class="lang-toggle"><input type="checkbox" onchange="syncChipState(this)"> <span data-es>Por mes</span><span data-en>By the month</span></label>
             <label class="lang-toggle"><input type="checkbox" onchange="syncChipState(this)"> <span data-es>Contrato permanente</span><span data-en>Permanent placement</span></label>
           </div>
           <div class="field-error" id="err-wkr-availability" data-es-text="Selecciona al menos una disponibilidad." data-en-text="Select at least one availability option.">Selecciona al menos una disponibilidad.</div>
@@ -1075,6 +1078,15 @@ if (new URLSearchParams(window.location.search).get('type') === 'staffing') docu
             <option value="28+">$28+ / hora · hour</option>
             <option value="negotiable">A negociar · Negotiable</option>
           </select>
+        </div>
+        <div class="field-row" style="margin-top:14px;margin-bottom:0">
+          <div class="field-label" data-es>¿Cómo prefiere recibir su pago? <span class="opt">(opcional)</span></div>
+          <div class="field-label" data-en>How do you prefer to be paid? <span class="opt">(optional)</span></div>
+          <div style="display:flex;gap:18px;flex-wrap:wrap">
+            <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="radio" name="tax_pref" value="w2" style="accent-color:var(--c-accent)"> <span data-es>W-2 (empleado)</span><span data-en>W-2 (employee)</span></label>
+            <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="radio" name="tax_pref" value="1099" style="accent-color:var(--c-accent)"> <span data-es>1099 (contratista independiente)</span><span data-en>1099 (independent contractor)</span></label>
+            <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="radio" name="tax_pref" value="" style="accent-color:var(--c-accent)"> <span data-es>Sin preferencia</span><span data-en>No preference</span></label>
+          </div>
         </div>
       </div>
 
@@ -1325,7 +1337,7 @@ if (new URLSearchParams(window.location.search).get('type') === 'staffing') docu
 <!-- Supabase JS v2 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="us-states.js?v=1"></script>
-<script src="worker-trades.js?v=2"></script>
+<script src="worker-trades.js?v=3"></script>
 <script src="supabase-client.js?v=3"></script>
 <script src="https://js.braintreegateway.com/web/dropin/1.43.0/js/dropin.min.js"></script>
 <script>
@@ -1522,6 +1534,16 @@ function getExpRolesForCurrentCategory() {
   return Array.from(roles);
 }
 
+function refreshExpRoles() {
+  var keys = Array.from(document.querySelectorAll('#wkr-staffing-types-grid .cat-chip.sel')).map(function(c){ return c.dataset.key; });
+  var typed = typedTrades((document.getElementById('wkr-staffing-type-other') || {}).value);
+  document.querySelectorAll('#exp-list select[id^="exp-role-"]').forEach(function(sel) {
+    fillExpRole(sel, document.getElementById(sel.id.replace('exp-role-', 'exp-role-other-')), keys, typed, document.body.classList.contains('en'));
+  });
+}
+new MutationObserver(refreshExpRoles).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+document.addEventListener('change', function(e) { if (e.target && e.target.id === 'wkr-staffing-type-other') refreshExpRoles(); });
+
 function addExpEntry(data) {
   var idx = _expEntries.length;
   var roles = getExpRolesForCurrentCategory();
@@ -1530,7 +1552,7 @@ function addExpEntry(data) {
   var typeProj = data && data.type === 'projects';
   var html = '<div class="exp-entry" id="exp-entry-' + idx + '" style="border:0.5px solid var(--c-border);border-radius:var(--radius-sm);padding:12px 14px;background:var(--c-bg)">' +
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">' +
-      '<div style="font-size:12px;font-weight:600;color:var(--c-muted);text-transform:uppercase;letter-spacing:.04em">' + (isEn ? 'Experience ' : 'Experiencia ') + (idx + 1) + '</div>' +
+      '<div style="font-size:12px;font-weight:600;color:var(--c-muted);text-transform:uppercase;letter-spacing:.04em"><span data-es>Experiencia ' + (idx + 1) + '</span><span data-en>Experience ' + (idx + 1) + '</span></div>' +
       '<button type="button" onclick="removeExpEntry(' + idx + ')" style="background:none;border:none;color:var(--c-hint);font-size:18px;cursor:pointer;padding:0;line-height:1">×</button>' +
     '</div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px">' +
@@ -1543,16 +1565,8 @@ function addExpEntry(data) {
         '</select>' +
         '<input type="text" id="exp-role-other-' + idx + '" placeholder="' + (isEn ? 'e.g. Landscaper' : 'ej. Jardinero') + '" style="display:none;width:100%;margin-top:4px;padding:7px 8px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;background:var(--c-surface)">' +
       '</div>' +
-      '<div>' +
-        '<div style="font-size:11px;font-weight:600;color:var(--c-muted);margin-bottom:4px" data-es>Tipo de duración</div>' +
-        '<div style="font-size:11px;font-weight:600;color:var(--c-muted);margin-bottom:4px" data-en>Duration type</div>' +
-        '<select onchange="toggleExpDurationType(' + idx + ')" id="exp-dur-type-' + idx + '" style="width:100%;padding:7px 8px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;background:var(--c-surface);color:var(--c-text)">' +
-          '<option value="years"' + (!typeProj ? ' selected' : '') + '>' + (isEn ? 'Years / Months' : 'Años / Meses') + '</option>' +
-          '<option value="projects"' + (typeProj ? ' selected' : '') + '>' + (isEn ? 'Projects completed' : 'Proyectos completados') + '</option>' +
-        '</select>' +
-      '</div>' +
     '</div>' +
-    '<div id="exp-time-' + idx + '" style="' + (typeProj ? 'display:none;' : '') + 'display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px">' +
+    '<div id="exp-time-' + idx + '" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px">' +
       '<div>' +
         '<div style="font-size:11px;font-weight:600;color:var(--c-muted);margin-bottom:4px" data-es>Años</div>' +
         '<div style="font-size:11px;font-weight:600;color:var(--c-muted);margin-bottom:4px" data-en>Years</div>' +
@@ -1568,11 +1582,6 @@ function addExpEntry(data) {
         '</select>' +
       '</div>' +
     '</div>' +
-    '<div id="exp-proj-' + idx + '" style="' + (typeProj ? '' : 'display:none;') + 'margin-bottom:8px">' +
-      '<div style="font-size:11px;font-weight:600;color:var(--c-muted);margin-bottom:4px" data-es>Número de proyectos completados</div>' +
-      '<div style="font-size:11px;font-weight:600;color:var(--c-muted);margin-bottom:4px" data-en>Number of projects completed</div>' +
-      '<input type="number" min="1" id="exp-proj-count-' + idx + '" value="' + (data && data.projects || '') + '" placeholder="e.g. 4" style="width:120px;padding:7px 8px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;background:var(--c-surface)">' +
-    '</div>' +
     '<div>' +
       '<div style="font-size:11px;font-weight:600;color:var(--c-muted);margin-bottom:4px" data-es>Nota adicional <span style="font-weight:400">(opcional)</span></div>' +
       '<div style="font-size:11px;font-weight:600;color:var(--c-muted);margin-bottom:4px" data-en>Additional note <span style="font-weight:400">(optional)</span></div>' +
@@ -1584,7 +1593,8 @@ function addExpEntry(data) {
   var div = document.createElement('div');
   div.innerHTML = html;
   list.appendChild(div.firstChild);
-  applyLang(document.body.classList.contains('en') ? 'en' : 'es');
+  refreshExpRoles();
+  if (data && data.role) fillExpRole(document.getElementById('exp-role-' + idx), document.getElementById('exp-role-other-' + idx), Array.from(document.querySelectorAll('#wkr-staffing-types-grid .cat-chip.sel')).map(function(c){ return c.dataset.key; }), [], document.body.classList.contains('en'), data.role);
   // show "Other" input when __other__ selected
   document.getElementById('exp-role-' + idx).addEventListener('change', function() {
     var otherInput = document.getElementById('exp-role-other-' + idx);
@@ -1833,6 +1843,7 @@ async function goSuccess(isZelle, isAch) {
             var _profileVisible = (document.getElementById('f-profile-visible') || {}).value !== 'false';
             var _workerExtraPayload = {
               work_auth: _workAuthRadio ? _workAuthRadio.value : null,
+              tax_preference: (document.querySelector('input[name="tax_pref"]:checked') || {}).value || null,
               driver_license: _hasLicense ? { has_license: true, state: _licenseState, class: _licenseClass } : { has_license: false },
               transportation: _transport,
               experience: collectExperiences(),
@@ -1920,6 +1931,7 @@ async function goSuccess(isZelle, isAch) {
             if (wBiz && wBiz.id) {
               await getSupabase().from('businesses').update({
                 work_auth: _wAuthR ? _wAuthR.value : null,
+                tax_preference: (document.querySelector('input[name="tax_pref"]:checked') || {}).value || null,
                 driver_license: _hasLic ? { has_license: true, state: _licSt, class: _licCl } : { has_license: false },
                 transportation: _trans,
                 experience: collectExperiences(),
@@ -2240,8 +2252,13 @@ function toggleStaffingType(el) {
 
 buildTradeChips('wkr-staffing-types-grid', 'toggleWkrStaffingType');
 
+function wkrTradeCount() {
+  return document.querySelectorAll('#wkr-staffing-types-grid .cat-chip.sel').length + typedTrades((document.getElementById('wkr-staffing-type-other') || {}).value).length;
+}
 function toggleWkrStaffingType(el) {
+  if (!el.classList.contains('sel') && wkrTradeCount() >= MAX_TRADES) { alert(tradeLimitMessage(document.body.classList.contains('en'))); return; }
   el.classList.toggle('sel');
+  refreshExpRoles();
   var grid = document.getElementById('wkr-staffing-types-grid');
   if (grid && grid.querySelectorAll('.cat-chip.sel').length > 0) {
     hideError('err-wkr-staffing-types'); grid.classList.remove('section-error');
@@ -3024,6 +3041,10 @@ function validateStep4() {
     var wkrTypeOther = ((document.getElementById('wkr-staffing-type-other') || {}).value || '').trim();
     if (wkrTypesSelected === 0 && wkrTypeOther === '') {
       showError('err-wkr-staffing-types');
+      markInvalidSection('wkr-staffing-types-grid');
+      valid = false;
+    } else if (wkrTradeCount() > MAX_TRADES) {
+      alert(tradeLimitMessage(document.body.classList.contains('en')));
       markInvalidSection('wkr-staffing-types-grid');
       valid = false;
     } else {

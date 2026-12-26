@@ -132,3 +132,39 @@ function buildTradeFilter(groupId) {
     }).join('');
   }).join('');
 }
+
+// A worker can choose at most this many trades, typed ones included
+var MAX_TRADES = 3;
+function typedTrades(text) {
+  return String(text || '').split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+}
+function tradeLimitMessage(isEn) {
+  return isEn ? 'You can choose up to ' + MAX_TRADES + ' trades, including typed ones.'
+              : 'Puede elegir máximo ' + MAX_TRADES + ' oficios, incluidos los escritos.';
+}
+
+// Experience "Role / Job" list = the trades the worker chose (all trades if none yet)
+function expRoleList(keys, typed) {
+  var list = keys.map(function(k) { return { value: tradeLabel(k, true), key: k }; })
+    .concat(typed.map(function(t) { return { value: t }; }));
+  if (!list.length) list = TRADE_KEYS.map(function(k) { return { value: tradeLabel(k, true), key: k }; });
+  return list;
+}
+function fillExpRole(select, otherInput, keys, typed, isEn, initial) {
+  var current = initial !== undefined ? initial : select.value;
+  if (current === '__other__') current = '';
+  var wasOther = initial === undefined && select.value === '__other__';
+  var list = expRoleList(keys, typed);
+  select.innerHTML = '';
+  select.add(new Option(isEn ? '-- Select --' : '-- Seleccionar --', ''));
+  list.forEach(function(r) { select.add(new Option(r.key ? tradeLabel(r.key, isEn) : r.value, r.value)); });
+  select.add(new Option(isEn ? 'Other (type below)' : 'Otro (escribe abajo)', '__other__'));
+  var listed = list.some(function(r) { return r.value === current; });
+  if (wasOther) select.value = '__other__';
+  else if (current && !listed) { select.value = '__other__'; if (otherInput) otherInput.value = current; }
+  else select.value = current;
+  if (otherInput) {
+    otherInput.style.display = select.value === '__other__' ? 'block' : 'none';
+    otherInput.placeholder = isEn ? 'e.g. Forklift mechanic' : 'ej. Mecánico de montacargas';
+  }
+}

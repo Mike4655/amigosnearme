@@ -241,6 +241,8 @@
     <!-- Worker Types -->
     <div id="wp-types-wrap" style="margin-bottom:16px">
       <label style="font-size:12px;color:var(--c-muted);display:block;margin-bottom:8px"><span data-es>Tipos de trabajo *</span><span data-en>Job types *</span></label>
+      <div style="font-size:13px;font-weight:600;color:var(--c-text);background:var(--c-accent-light);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:10px;line-height:1.5" data-es>Importante: elija máximo 3 oficios. Excepto Ayudante, elija solo oficios en los que tenga varios años de experiencia.</div>
+          <div style="font-size:13px;font-weight:600;color:var(--c-text);background:var(--c-accent-light);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:10px;line-height:1.5" data-en>Important: choose up to 3 trades. Except Helper / Laborer, choose only trades in which you have several years of experience.</div>
       <div id="wp-types-grid" style="display:flex;flex-wrap:wrap;gap:8px" onclick="(function(e){if(e.target.type==='checkbox'&&e.target.checked){var w=document.getElementById('wp-types-wrap');if(w)w.classList.remove('wp-section-error');}})(event)"></div>
       <div style="margin-top:10px">
         <div style="font-size:11px;font-weight:600;color:var(--c-muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px"><span data-es>Otro tipo (escribe aquí)</span><span data-en>Other type (type here)</span></div>
@@ -255,8 +257,16 @@
       <div id="wp-avail-grid" style="display:flex;gap:16px;flex-wrap:wrap;padding:10px 12px;border-radius:var(--radius-sm);border:0.5px solid transparent" onclick="(function(e){if(e.target.type==='checkbox'&&e.target.checked){var w=document.getElementById('wp-avail-grid');if(w)w.classList.remove('wp-section-error');}})(event)">
         <label style="display:flex;align-items:center;gap:5px;font-size:13px;cursor:pointer"><input type="checkbox" id="wp-avail-day"  value="by_the_day"           style="accent-color:var(--c-green)"> <span data-es>Por día</span><span data-en>By the day</span></label>
         <label style="display:flex;align-items:center;gap:5px;font-size:13px;cursor:pointer"><input type="checkbox" id="wp-avail-week" value="by_the_week"          style="accent-color:var(--c-green)"> <span data-es>Por semana</span><span data-en>By the week</span></label>
+        <label style="display:flex;align-items:center;gap:5px;font-size:13px;cursor:pointer"><input type="checkbox" id="wp-avail-month" value="by_the_month" style="accent-color:var(--c-green)"> <span data-es>Por mes</span><span data-en>By the month</span></label>
         <label style="display:flex;align-items:center;gap:5px;font-size:13px;cursor:pointer"><input type="checkbox" id="wp-avail-perm" value="permanent_placement"  style="accent-color:var(--c-green)"> <span data-es>Contrato permanente</span><span data-en>Permanent placement</span></label>
       </div>
+    </div>
+
+    <div style="margin-bottom:16px">
+      <label style="font-size:12px;color:var(--c-muted);display:block;margin-bottom:6px"><span data-es>¿Cómo prefiere recibir su pago? (opcional)</span><span data-en>How do you prefer to be paid? (optional)</span></label>
+      <select id="wp-tax-pref" style="width:100%;padding:7px 10px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;background:var(--c-bg)">
+        <option value="">—</option><option value="w2">W-2</option><option value="1099">1099</option>
+      </select>
     </div>
 
     <!-- Approximate Rate -->
@@ -444,7 +454,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="us-states.js?v=1"></script>
-<script src="worker-trades.js?v=2"></script>
+<script src="worker-trades.js?v=3"></script>
 <script src="supabase-client.js?v=3"></script>
 <script>
 buildTradeCheckboxes('wp-types-grid');
@@ -595,8 +605,8 @@ function renderWorker(w) {
   }
 
   // Details
-  var AVAIL_LABELS_EN = { by_the_day: 'By the day', by_the_week: 'By the week', permanent_placement: 'Permanent placement' };
-  var AVAIL_LABELS_ES = { by_the_day: 'Por día', by_the_week: 'Por semana', permanent_placement: 'Contrato permanente' };
+  var AVAIL_LABELS_EN = { by_the_day: 'By the day', by_the_week: 'By the week', by_the_month: 'By the month', permanent_placement: 'Permanent placement' };
+  var AVAIL_LABELS_ES = { by_the_day: 'Por día', by_the_week: 'Por semana', by_the_month: 'Por mes', permanent_placement: 'Contrato permanente' };
   var LANG_LABELS = { es: 'Español', en: 'English', pt: 'Português' };
   var PAY_LABELS = { cash: 'Cash', zelle: 'Zelle', venmo: 'Venmo', check: 'Check', credit_card: 'Credit Card', paypal: 'PayPal' };
   var availLabels = isEn ? AVAIL_LABELS_EN : AVAIL_LABELS_ES;
@@ -732,6 +742,8 @@ function renderContactArea(type, credits, w) {
     document.getElementById('wp-avail-day').checked  = avail.includes('by_the_day');
     document.getElementById('wp-avail-week').checked = avail.includes('by_the_week');
     document.getElementById('wp-avail-perm').checked = avail.includes('permanent_placement');
+    document.getElementById('wp-avail-month').checked = avail.includes('by_the_month');
+    document.getElementById('wp-tax-pref').value = w.tax_preference || '';
 
     // Approximate rate
     var rateEl = document.getElementById('wp-desired-pay');
@@ -1374,6 +1386,24 @@ function onWpLicenseChange() {
   if (detail) detail.style.display = cb && cb.checked ? 'grid' : 'none';
 }
 
+function wpTradeKeys() {
+  return TRADE_KEYS.filter(function(k){ var el = document.getElementById('wp-type-' + k); return el && el.checked; });
+}
+function wpTypedTrades() { return typedTrades((document.getElementById('wp-type-other') || {}).value); }
+function refreshWpExpRoles() {
+  document.querySelectorAll('#wp-exp-list select[id^="wp-exp-role-"]').forEach(function(sel) {
+    fillExpRole(sel, document.getElementById(sel.id.replace('wp-exp-role-', 'wp-exp-role-other-')), wpTradeKeys(), wpTypedTrades(), document.body.classList.contains('en'));
+  });
+}
+new MutationObserver(refreshWpExpRoles).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+document.addEventListener('change', function(e) {
+  var t = e.target; if (!t || !t.id || t.id.indexOf('wp-type-') !== 0) return;
+  if (t.type === 'checkbox' && t.checked && wpTradeKeys().length + wpTypedTrades().length > MAX_TRADES) {
+    t.checked = false; alert(tradeLimitMessage(document.body.classList.contains('en')));
+  }
+  refreshWpExpRoles();
+});
+
 var _wpExpEntries = [];
 var _wpExpRoles = ['Cook','Line Cook','Kitchen Helper','Dishwasher','Server','Mover','Driver','Loader/Unloader','General Laborer','Carpenter','Painter','Drywall','Roofer','Warehouse Worker','Picker/Packer','Forklift Operator','Cleaner','Janitor','Farm Worker','Valet','Event Staff','Landscaping','Security Guard','Other'];
 
@@ -1383,31 +1413,21 @@ function addWpExpEntry(data) {
   if (expWrap) expWrap.classList.remove('wp-section-error');
   var idx = _wpExpEntries.length;
   var isEn = document.body.classList.contains('en');
-  var typeProj = data && data.type === 'projects';
-  var roleOptions = _wpExpRoles.map(function(r){ return '<option value="' + r + '"' + (data && data.role === r ? ' selected' : '') + '>' + r + '</option>'; }).join('');
-  var html = '<div class="wp-exp-entry" id="wp-exp-entry-' + idx + '" style="border:0.5px solid var(--c-border);border-radius:var(--radius-sm);padding:12px 14px;background:var(--c-bg)">' +
+  if (data && data.type === 'projects' && data.projects && !data.note) data = { role: data.role, note: data.projects + (isEn ? ' projects' : ' proyectos') };
+    var html = '<div class="wp-exp-entry" id="wp-exp-entry-' + idx + '" style="border:0.5px solid var(--c-border);border-radius:var(--radius-sm);padding:12px 14px;background:var(--c-bg)">' +
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">' +
-      '<div style="font-size:12px;font-weight:600;color:var(--c-muted);text-transform:uppercase;letter-spacing:.04em">' + (isEn ? 'Experience ' : 'Experiencia ') + (idx+1) + '</div>' +
+      '<div style="font-size:12px;font-weight:600;color:var(--c-muted);text-transform:uppercase;letter-spacing:.04em"><span data-es>Experiencia ' + (idx+1) + '</span><span data-en>Experience ' + (idx+1) + '</span></div>' +
       '<button type="button" onclick="removeWpExpEntry(' + idx + ')" style="background:none;border:none;color:var(--c-hint);font-size:18px;cursor:pointer;padding:0;line-height:1">×</button>' +
     '</div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px">' +
       '<div>' +
         '<div style="font-size:11px;font-weight:600;color:var(--c-muted);margin-bottom:4px"><span data-es>Rol / Trabajo</span><span data-en>Role / Job</span></div>' +
         '<select id="wp-exp-role-' + idx + '" style="width:100%;padding:7px 8px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;background:var(--c-surface)">' +
-          '<option value="">' + (isEn ? '-- Select --' : '-- Seleccionar --') + '</option>' + roleOptions +
-          '<option value="__other__">' + (isEn ? 'Other (type below)' : 'Otro (escribe abajo)') + '</option>' +
         '</select>' +
-        '<input type="text" id="wp-exp-role-other-' + idx + '" value="' + (data && data.role && !_wpExpRoles.includes(data.role) ? data.role.replace(/"/g,'&quot;') : '') + '" placeholder="' + (isEn ? 'e.g. Landscaper' : 'ej. Jardinero') + '" style="' + (data && data.role && !_wpExpRoles.includes(data.role) ? '' : 'display:none;') + 'width:100%;margin-top:4px;padding:7px 8px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;background:var(--c-surface)">' +
-      '</div>' +
-      '<div>' +
-        '<div style="font-size:11px;font-weight:600;color:var(--c-muted);margin-bottom:4px"><span data-es>Tipo</span><span data-en>Type</span></div>' +
-        '<select onchange="toggleWpExpDuration(' + idx + ')" id="wp-exp-dur-type-' + idx + '" style="width:100%;padding:7px 8px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;background:var(--c-surface)">' +
-          '<option value="years"' + (!typeProj ? ' selected' : '') + '>' + (isEn ? 'Years / Months' : 'Años / Meses') + '</option>' +
-          '<option value="projects"' + (typeProj ? ' selected' : '') + '>' + (isEn ? 'Projects' : 'Proyectos') + '</option>' +
-        '</select>' +
+        '<input type="text" id="wp-exp-role-other-' + idx + '" value="' + '' + '" placeholder="' + (isEn ? 'e.g. Landscaper' : 'ej. Jardinero') + '" style="' + (data && data.role && !_wpExpRoles.includes(data.role) ? '' : 'display:none;') + 'width:100%;margin-top:4px;padding:7px 8px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;background:var(--c-surface)">' +
       '</div>' +
     '</div>' +
-    '<div id="wp-exp-time-' + idx + '" style="' + (typeProj ? 'display:none;' : '') + 'display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px">' +
+    '<div id="wp-exp-time-' + idx + '" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px">' +
       '<div><div style="font-size:11px;font-weight:600;color:var(--c-muted);margin-bottom:4px"><span data-es>Años</span><span data-en>Years</span></div>' +
         '<select id="wp-exp-years-' + idx + '" style="width:100%;padding:7px 8px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;background:var(--c-surface)">' +
           [0,1,2,3,4,5,6,7,8,9,10].map(function(n){ return '<option value="'+n+'"'+(data&&data.years===n?' selected':(n===0?' selected':''))+'>'+n+'</option>'; }).join('') +
@@ -1416,10 +1436,6 @@ function addWpExpEntry(data) {
         '<select id="wp-exp-months-' + idx + '" style="width:100%;padding:7px 8px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;background:var(--c-surface)">' +
           [0,1,2,3,4,5,6,7,8,9,10,11].map(function(n){ return '<option value="'+n+'"'+(data&&data.months===n?' selected':(n===0?' selected':''))+'>'+n+'</option>'; }).join('') +
         '</select></div>' +
-    '</div>' +
-    '<div id="wp-exp-proj-' + idx + '" style="' + (typeProj ? '' : 'display:none;') + 'margin-bottom:8px">' +
-      '<div style="font-size:11px;font-weight:600;color:var(--c-muted);margin-bottom:4px"><span data-es>Proyectos completados</span><span data-en>Projects completed</span></div>' +
-      '<input type="number" min="1" id="wp-exp-proj-count-' + idx + '" value="' + (data&&data.projects||'') + '" placeholder="e.g. 4" style="width:120px;padding:7px 8px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;background:var(--c-surface)">' +
     '</div>' +
     '<div><div style="font-size:11px;font-weight:600;color:var(--c-muted);margin-bottom:4px"><span data-es>Nota adicional (opcional)</span><span data-en>Additional note (optional)</span></div>' +
       '<input type="text" id="wp-exp-note-' + idx + '" value="' + (data&&data.note?data.note.replace(/"/g,'&quot;'):'') + '" placeholder="' + (isEn ? 'e.g. line cook at a Mexican restaurant' : 'ej. cocinero en restaurante mexicano') + '" style="width:100%;padding:7px 8px;border:0.5px solid var(--c-border);border-radius:var(--radius-sm);font-size:13px;background:var(--c-surface)">' +
@@ -1435,11 +1451,8 @@ function addWpExpEntry(data) {
     var o = document.getElementById('wp-exp-role-other-' + idx);
     if (o) o.style.display = this.value === '__other__' ? 'block' : 'none';
   });
-  // pre-select __other__ if role not in list
-  if (data && data.role && !_wpExpRoles.includes(data.role)) {
-    var sel = document.getElementById('wp-exp-role-' + idx);
-    if (sel) sel.value = '__other__';
-  }
+  var roleSelect = document.getElementById('wp-exp-role-' + idx);
+  fillExpRole(roleSelect, document.getElementById('wp-exp-role-other-' + idx), wpTradeKeys(), wpTypedTrades(), isEn, (data && data.role) || '');
 }
 
 function removeWpExpEntry(idx) {
@@ -1500,10 +1513,16 @@ async function saveWorkerProfile() {
     var staffingTypes = TRADE_KEYS
       .filter(function(t){ var el=document.getElementById('wp-type-'+t); return el && el.checked; });
 
+    if (staffingTypes.length + typedTrades((document.getElementById('wp-type-other') || {}).value).length > MAX_TRADES) {
+      err.textContent = '❌ ' + tradeLimitMessage(isEn); err.style.display = 'block'; btn.disabled = false;
+      document.getElementById('wp-types-grid').scrollIntoView({ behavior: 'smooth', block: 'center' }); return;
+    }
+
     // Collect availability
     var hiringAvail = [];
     if (document.getElementById('wp-avail-day').checked)  hiringAvail.push('by_the_day');
     if (document.getElementById('wp-avail-week').checked) hiringAvail.push('by_the_week');
+    if (document.getElementById('wp-avail-month').checked) hiringAvail.push('by_the_month');
     if (document.getElementById('wp-avail-perm').checked) hiringAvail.push('permanent_placement');
 
     // Collect service areas (checkboxes + other text)
@@ -1534,7 +1553,7 @@ async function saveWorkerProfile() {
       var typesChk = TRADE_KEYS
         .some(function(t){ var el=document.getElementById('wp-type-'+t); return el && el.checked; });
       var typeOtherChk = document.getElementById('wp-type-other') ? (document.getElementById('wp-type-other').value || '').trim() : '';
-      var availChk = ['wp-avail-day','wp-avail-week','wp-avail-perm'].some(function(id){ var el=document.getElementById(id); return el && el.checked; });
+      var availChk = ['wp-avail-day','wp-avail-week','wp-avail-month','wp-avail-perm'].some(function(id){ var el=document.getElementById(id); return el && el.checked; });
       var areaChk = !!stateVal;
       var waChkEl = document.querySelector('input[name="wp_work_auth"]:checked');
 
@@ -1615,6 +1634,7 @@ async function saveWorkerProfile() {
         payment_methods:       payMethods,
         profile_visible:       profileVisible,
         work_auth:             workAuth,
+        tax_preference:        document.getElementById('wp-tax-pref').value || null,
         driver_license:        driverLicense,
         transportation:        transportation,
         experience:            experience
