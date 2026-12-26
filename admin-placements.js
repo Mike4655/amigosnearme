@@ -263,6 +263,8 @@ function renderCandidates() {
   var mine = [];
   trades.forEach(function(t){ mine = mine.concat(_places.filter(function(p){ return p.request_id === t.id; })); });
   $id('full-toggle').textContent = _fullList ? '↩ One trade only' : '👥 All trades list';
+  var box = $id('cand-table-body').closest ? $id('cand-table-body').closest('.table-card') : null;
+  if (box) box.style.maxHeight = _fullList ? 'none' : '420px';
   $id('pl-title').textContent = 'Candidates — ' + r.company_name + (_fullList
     ? ' · All trades · ' + mine.length + ' candidates'
     : (r.trade ? ' · Need: ' + tradeName(r) + ' × ' + (r.headcount || '?') : '') + (mine.length && r.trade && r.trade !== 'other'
