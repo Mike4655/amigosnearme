@@ -1,0 +1,10 @@
+/* Phone header: keep every link on one line each; let the group move to a second row if needed. */
+@media (max-width: 600px) {
+  body nav { height: auto; min-height: 56px; flex-wrap: wrap; row-gap: 4px; column-gap: 8px; padding: 8px 12px; }
+  body nav > div { flex-wrap: wrap; justify-content: flex-end; margin-left: auto; row-gap: 6px; }
+  body nav a, body nav button { white-space: nowrap; }
+  body nav .nav-logo { font-size: 18px; }
+  body nav .lang-btn { padding: 4px 8px; font-size: 11px; }
+  body nav > div > a:not(.btn-primary) { padding: 6px 6px !important; font-size: 12px !important; }
+  body nav #nav-auth-area a, body nav a.btn-primary { padding: 7px 10px !important; font-size: 12px !important; }
+}
