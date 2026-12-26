@@ -1,4 +1,4 @@
-const CACHE_NAME = 'amigosnearme-v1';
+const CACHE_NAME = 'amigosnearme-v2';
 
 const STATIC_ASSETS = [
   '/',
@@ -42,7 +42,7 @@ self.addEventListener('fetch', function(e) {
   if (e.request.url.includes('supabase.co')) return;
 
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })
       .then(function(res) {
         var clone = res.clone();
         caches.open(CACHE_NAME).then(function(cache) {
