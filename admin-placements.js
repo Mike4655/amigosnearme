@@ -280,7 +280,9 @@ function addTeam(el) {
   _places.forEach(function(x){ if (group.some(function(q){ return q.id === x.request_id; })) used[x.phone] = true; });
   var rows = [], unmatched = [];
   teamOf(p.phone).filter(function(t){ return !used[t.phone]; }).forEach(function(t) {
-    var fit = group.find(function(q){ return q.trade && t.trades.indexOf(q.trade) !== -1; });
+    // trades are listed main trade first, so that one wins over the screen the button was on
+    var fit;
+    t.trades.some(function(k){ return (fit = group.find(function(q){ return q.trade === k; })); });
     if (!fit) { unmatched.push(t.name); return; }
     var row = newPlacement(t.phone, 'candidate'); row.request_id = fit.id; rows.push(row);
   });
