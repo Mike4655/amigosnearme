@@ -270,16 +270,27 @@ function referralInfo(p) {
     ? '<div title="' + escHtml(team.map(function(t){ return t.name; }).join(', ')) + '">Brought ' + team.length +
       ' <button class="btn-save" onclick="addTeam(this)">+ Add team</button></div>' : '');
 }
+// each team member goes to the company's row for their own trade, never to another one
 function addTeam(el) {
   var id = el.closest('tr').dataset.id;
   var p = _places.find(function(x){ return String(x.id) === id; });
+  var here = requestOf(p);
+  var group = [here].concat(_reqs.filter(function(q){ return q.group_id === here.group_id && q.id !== here.id; }));
   var used = {};
-  _places.forEach(function(x){ if (x.request_id === p.request_id) used[x.phone] = true; });
-  var rows = teamOf(p.phone).filter(function(t){ return !used[t.phone]; }).map(function(t) {
-    var row = newPlacement(t.phone, 'candidate'); row.request_id = p.request_id; return row;
+  _places.forEach(function(x){ if (group.some(function(q){ return q.id === x.request_id; })) used[x.phone] = true; });
+  var rows = [], unmatched = [];
+  teamOf(p.phone).filter(function(t){ return !used[t.phone]; }).forEach(function(t) {
+    var fit = group.find(function(q){ return q.trade && t.trades.indexOf(q.trade) !== -1; });
+    if (!fit) { unmatched.push(t.name); return; }
+    var row = newPlacement(t.phone, 'candidate'); row.request_id = fit.id; rows.push(row);
   });
-  if (!rows.length) { plMessage('Their team is already on the list'); return; }
-  return insertPlacements(rows);
+  if (unmatched.length) alert('Not added, no matching trade in this company request: ' + unmatched.join(', ') + '\nUse "Add from Form Leads" if you still want them.');
+  if (!rows.length) { if (!unmatched.length) plMessage('Their team is already on the list'); return; }
+  var where = rows.map(function(row) {
+    var q = _reqs.find(function(x){ return x.id === row.request_id; });
+    return row.worker_name + ' \u2192 ' + tradeName(q);
+  }).join(', ');
+  return insertPlacements(rows).then(function(){ plMessage('\u2713 Added: ' + where); });
 }
 
 // does the candidate's trade fit what this request needs?
